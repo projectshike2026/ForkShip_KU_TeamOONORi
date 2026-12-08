@@ -1,11 +1,10 @@
 import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
 import { loadTuningOverrides } from '@/config/physics';
-import { resolveTheme } from '@/config/theme';
 import { registerAnimations } from '@/core/animations';
 import { audio } from '@/core/audio';
-import { createBackground } from '@/core/background';
-import { createGameTextures, TEX } from '@/core/textures';
+import { EnvironmentController } from '@/core/environment';
+import { createGameTextures, HERO_IDS, TEX } from '@/core/textures';
 import { PLAYER_SPEC } from '@/content/player';
 import { isOfflineSimulated, probeAiGateway } from '@/ai/service';
 import { save } from '@/systems/SaveManager';
@@ -27,9 +26,6 @@ const AUDIO_FILES: Array<[string, string]> = [
   ['boss', 'audio/boss.wav'],
 ];
 
-/**
- * Boot: restore tuning overrides, generate procedural textures, advance to Preload.
- */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super(SCENES.BOOT);
@@ -42,16 +38,12 @@ export class BootScene extends Phaser.Scene {
   }
 }
 
-/**
- * Preload: load WAV audio safely (silently tolerates missing audio files).
- */
 export class PreloadScene extends Phaser.Scene {
   constructor() {
     super(SCENES.PRELOAD);
   }
 
   preload(): void {
-    // Missing optional audio files should never crash or emit hard errors.
     this.load.on('loaderror', (file: { key?: string }) => {
       if (import.meta.env?.DEV) {
         console.warn(`[audio] Optional asset skipped: ${file?.key ?? 'unknown'}`);
@@ -84,73 +76,99 @@ export class TitleScene extends Phaser.Scene {
     audio.bindAutoplayUnlock(this);
     audio.playMusic(this, 'music');
 
-    const theme = resolveTheme('night');
-    createBackground(this, theme, GAME.WIDTH);
+    new EnvironmentController(this, 'day', 'clear', GAME.WIDTH);
 
-    // Decorative cyber terrain floor strip on the Title screen
+    // Classic Mario grass + brick floor with Warp Pipe, ? Blocks, and Flagpole
     for (let x = 16; x < GAME.WIDTH + 32; x += 32) {
-      this.add.image(x, GAME.HEIGHT - 48, TEX.tileGrass).setTint(theme.tileTopTint);
-      this.add.image(x, GAME.HEIGHT - 16, TEX.tileDirt).setTint(theme.tileBodyTint);
+      this.add.image(x, GAME.HEIGHT - 48, TEX.tileGrass);
+      this.add.image(x, GAME.HEIGHT - 16, TEX.tileDirt);
     }
+    this.add.image(88, GAME.HEIGHT - 96, TEX.pipe);
+    this.add.image(154, GAME.HEIGHT - 148, TEX.brick);
+    this.add.image(186, GAME.HEIGHT - 148, TEX.qblock, 0);
+    this.add.image(218, GAME.HEIGHT - 148, TEX.mushroom);
+    this.add.image(GAME.WIDTH - 96, GAME.HEIGHT - 128, TEX.goal);
+    this.add.image(GAME.WIDTH - 168, GAME.HEIGHT - 148, TEX.qblock, 0);
+    this.add.image(GAME.WIDTH - 200, GAME.HEIGHT - 148, TEX.fireflower);
 
     const centerX = GAME.WIDTH / 2;
 
+    // Classic Mario plaque behind DECODIFY logo
     this.add
-      .text(centerX, 118, 'DECODIFY', {
-        fontFamily: GAME.FONT,
-        fontSize: '78px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-        stroke: '#0b1220',
-        strokeThickness: 12,
-      })
-      .setOrigin(0.5)
-      .setShadow(0, 8, '#5eead455', 16);
+      .rectangle(centerX, 92, 470, 96, 0xc84c0c, 0.94)
+      .setStrokeStyle(5, 0x121622);
+    this.add
+      .rectangle(centerX, 92, 456, 82, 0xd97706, 0.35)
+      .setStrokeStyle(2, 0xfef08a, 0.6);
 
     this.add
-      .text(centerX, 174, 'SIGNAL BREACH · 2 WORLDS · BOSS ARENA · AI SECTORS', {
-        fontFamily: GAME.MONO,
-        fontSize: '13px',
-        color: '#7ef2d0',
+      .text(centerX, 88, 'DECODIFY', {
+        fontFamily: GAME.FONT,
+        fontSize: '72px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+        stroke: '#121622',
+        strokeThickness: 12,
       })
       .setOrigin(0.5);
 
-    // Animated hero + collectible showcase
-    const hero = this.add.sprite(centerX - 44, 250, PLAYER_SPEC.texture, 0).setScale(2.8);
-    hero.play('player-run');
-    this.tweens.add({
-      targets: hero,
-      y: 238,
-      duration: 420,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
+    this.add
+      .text(centerX, 158, 'SUPER MARIO EDITION  ·  WORLD 1 (1-1 TO 1-6)', {
+        fontFamily: GAME.MONO,
+        fontSize: '13.5px',
+        fontStyle: 'bold',
+        color: '#fef08a',
+        stroke: '#090f1c',
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5);
+
+    this.add
+      .text(
+        centerX,
+        184,
+        'Bump ? Blocks for Super Mushroom, Fire Flower & Star · Kick Shells · Clear the Flagpole!',
+        {
+          fontFamily: GAME.FONT,
+          fontSize: '13px',
+          fontStyle: 'bold',
+          color: '#ffffff',
+          stroke: '#090f1c',
+          strokeThickness: 3,
+        },
+      )
+      .setOrigin(0.5);
+
+    // Classic Mario Hero Showcase
+    const lineup = HERO_IDS.slice(0, 6);
+    lineup.forEach((heroId, idx) => {
+      const hx = centerX - 200 + idx * 80;
+      const sprite = this.add.sprite(hx, 254, `hero-${heroId}`, 0).setScale(1.22);
+      sprite.play(`hero-${heroId}-run`);
+      this.tweens.add({
+        targets: sprite,
+        y: 246,
+        duration: 420,
+        delay: idx * 85,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
     });
 
-    const shard = this.add.image(centerX + 44, 248, TEX.shard).setScale(2.1);
-    this.tweens.add({
-      targets: shard,
-      y: 234,
-      angle: 12,
-      duration: 680,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-
-    new Button(this, centerX, 336, 'ENTER CAMPAIGN  [ENTER]', {
-      width: 290,
+    new Button(this, centerX, 336, 'START WORLD 1  [ENTER]', {
+      width: 310,
       height: 48,
       primary: true,
       onClick: () => this.play(),
     });
 
     this.aiBadge = this.add
-      .text(centerX, 392, 'Checking AI gateway...', {
+      .text(centerX, 392, 'Checking AI Story Director...', {
         fontFamily: GAME.MONO,
-        fontSize: '12px',
+        fontSize: '11.5px',
         color: '#9fb4cc',
-        backgroundColor: '#0b1220aa',
+        backgroundColor: '#090f1cbb',
         padding: { x: 10, y: 5 },
       })
       .setOrigin(0.5);
@@ -158,23 +176,29 @@ export class TitleScene extends Phaser.Scene {
     void probeAiGateway().then((online) => {
       if (!this.scene.isActive(SCENES.TITLE)) return;
       if (isOfflineSimulated()) {
-        this.aiBadge.setText('AI: OFFLINE SIMULATED · Procedural Fallback Active').setColor('#ffd166');
+        this.aiBadge
+          .setText('AI Director: OFFLINE SIMULATED · Bilingual Fallback Active')
+          .setColor('#ffd166');
       } else if (online) {
-        this.aiBadge.setText('AI: GATEWAY CONNECTED · Dynamic Cast & Levels Ready').setColor('#7ef2d0');
+        this.aiBadge
+          .setText('AI Director: CONNECTED · Dynamic Bilingual Story & Sectors Ready')
+          .setColor('#7ef2d0');
       } else {
-        this.aiBadge.setText('AI: OFFLINE FALLBACK READY · Full Game Playable').setColor('#a5b4fc');
+        this.aiBadge
+          .setText('AI Director: OFFLINE FALLBACK READY · Full 6-Stage Story Playable')
+          .setColor('#a5b4fc');
       }
     });
 
     this.add
       .text(
         centerX,
-        432,
-        'A/D Move  ·  SPACE Double-Jump  ·  SHIFT/X Dash  ·  S Drop  ·  H AI Hint  ·  M Mute  ·  ~ Tune',
+        430,
+        'A/D Move · SPACE Double-Jump · Click/F Attack · E Superpower · Shift Dash · S Drop · H Tip · M Mute',
         {
           fontFamily: GAME.MONO,
-          fontSize: '11.5px',
-          color: '#dbe7ff',
+          fontSize: '11px',
+          color: '#e2e8f0',
         },
       )
       .setOrigin(0.5);
@@ -182,10 +206,10 @@ export class TitleScene extends Phaser.Scene {
     const stars = save.totalStars();
     const starLabel = stars > 0 ? `★ ${stars}/18 Stars   ·   ` : '';
     this.footer = this.add
-      .text(centerX, GAME.HEIGHT - 16, `${starLabel}R twice resets save progress`, {
+      .text(centerX, GAME.HEIGHT - 16, `${starLabel}R twice resets saved progress`, {
         fontFamily: GAME.MONO,
         fontSize: '11px',
-        color: '#e2e8f0',
+        color: '#f8fafc',
       })
       .setOrigin(0.5);
 
@@ -207,7 +231,7 @@ export class TitleScene extends Phaser.Scene {
       this.time.delayedCall(2500, () => {
         if (!this.scene.isActive(SCENES.TITLE)) return;
         this.resetArmed = false;
-        this.footer.setText('R twice resets save progress').setColor('#e2e8f0');
+        this.footer.setText('R twice resets saved progress').setColor('#f8fafc');
       });
       return;
     }

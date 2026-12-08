@@ -1,58 +1,84 @@
 import Phaser from 'phaser';
-import { TEX } from '@/core/textures';
+import { HERO_IDS, VILLAIN_IDS } from '@/core/textures';
 import type { PlayerSpec } from '@/content/player';
 
 /**
- * Animation definitions built from PlayerSpec + enemy/entity strips.
+ * Registers animations for all 7 Bangladeshi HD heroes, all 6 villains,
+ * and backward-compatible default player-* aliases.
  */
 export function registerAnimations(scene: Phaser.Scene, spec: PlayerSpec): void {
-  const frames = (indices: number[]) => indices.map((frame) => ({ key: spec.texture, frame }));
+  const framesFor = (key: string, indices: number[]) =>
+    indices.map((frame) => ({ key, frame }));
 
-  create(scene, 'player-idle', frames(spec.anims.idle), 3, -1);
-  create(scene, 'player-run', frames(spec.anims.run), spec.runFrameRate, -1);
-  create(scene, 'player-jump', frames(spec.anims.jump), 1, 0);
-  create(scene, 'player-fall', frames(spec.anims.fall), 1, 0);
-  create(scene, 'player-hurt', frames(spec.anims.hurt), 1, 0);
+  // Default aliases
+  create(scene, 'player-idle', framesFor(spec.texture, spec.anims.idle), 3, -1);
+  create(scene, 'player-run', framesFor(spec.texture, spec.anims.run), spec.runFrameRate, -1);
+  create(scene, 'player-jump', framesFor(spec.texture, spec.anims.jump), 1, 0);
+  create(scene, 'player-fall', framesFor(spec.texture, spec.anims.fall), 1, 0);
+  create(scene, 'player-hurt', framesFor(spec.texture, spec.anims.hurt), 1, 0);
 
+  // Per-hero animations
+  for (const heroId of HERO_IDS) {
+    const tex = `hero-${heroId}`;
+    create(scene, `hero-${heroId}-idle`, framesFor(tex, spec.anims.idle), 3, -1);
+    create(scene, `hero-${heroId}-run`, framesFor(tex, spec.anims.run), spec.runFrameRate, -1);
+    create(scene, `hero-${heroId}-jump`, framesFor(tex, spec.anims.jump), 1, 0);
+    create(scene, `hero-${heroId}-fall`, framesFor(tex, spec.anims.fall), 1, 0);
+    create(scene, `hero-${heroId}-hurt`, framesFor(tex, spec.anims.hurt), 1, 0);
+  }
+
+  // Per-villain animations
+  for (const vId of VILLAIN_IDS) {
+    const tex = `villain-${vId}`;
+    create(
+      scene,
+      `villain-${vId}-walk`,
+      [
+        { key: tex, frame: 0 },
+        { key: tex, frame: 1 },
+      ],
+      vId === 'denguex' ? 12 : 6,
+      -1,
+    );
+  }
+
+  // Legacy key alias
   create(
     scene,
     'walker-walk',
     [
-      { key: TEX.walker, frame: 0 },
-      { key: TEX.walker, frame: 1 },
+      { key: 'villain-enforcer', frame: 0 },
+      { key: 'villain-enforcer', frame: 1 },
     ],
     6,
     -1,
   );
 
+  // Classic Mario Beetle, Winged Hopper & Piranha Plant animations
+  create(scene, 'shell-walk', [{ key: 'shell', frame: 0 }], 4, -1);
   create(
     scene,
-    'charger-run',
+    'flyer-flap',
     [
-      { key: TEX.charger, frame: 0 },
-      { key: TEX.charger, frame: 1 },
+      { key: 'flyer', frame: 0 },
+      { key: 'flyer', frame: 1 },
     ],
-    9,
+    8,
     -1,
   );
-
   create(
     scene,
-    'drone-hover',
-    [
-      { key: TEX.drone, frame: 0 },
-      { key: TEX.drone, frame: 1 },
-    ],
-    14,
+    'flyer-walk',
+    [{ key: 'flyer', frame: 1 }],
+    4,
     -1,
   );
-
   create(
     scene,
-    'boss-pulse',
+    'piranha-chomp',
     [
-      { key: TEX.boss, frame: 0 },
-      { key: TEX.boss, frame: 1 },
+      { key: 'piranha', frame: 0 },
+      { key: 'piranha', frame: 1 },
     ],
     5,
     -1,

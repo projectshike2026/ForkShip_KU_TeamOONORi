@@ -16,9 +16,10 @@ const config: Phaser.Types.Core.GameConfig = {
   parent: 'game',
   width: GAME.WIDTH,
   height: GAME.HEIGHT,
-  backgroundColor: '#0d1117',
-  pixelArt: true,
-  roundPixels: true,
+  backgroundColor: '#090d16',
+  pixelArt: false,
+  antialias: true,
+  roundPixels: false,
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
@@ -27,7 +28,6 @@ const config: Phaser.Types.Core.GameConfig = {
     default: 'arcade',
     arcade: {
       gravity: { x: 0, y: TUNING.gravity },
-      // Flip this to true to see every collision body. Very useful.
       debug: false,
     },
   },
@@ -47,7 +47,7 @@ const game = new Phaser.Game(config);
 
 declare global {
   interface Window {
-    /** Exposed for Playwright and for poking at the game in devtools. */
+    /** Exposed for Playwright and devtools inspection. */
     __DECODIFY__?: Phaser.Game;
   }
 }

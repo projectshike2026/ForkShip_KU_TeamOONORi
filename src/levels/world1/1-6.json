@@ -1,19 +1,22 @@
 {
-  "id": "2-3",
-  "world": 2,
-  "name": "Core Guardian",
+  "id": "1-6",
+  "world": 1,
+  "name": "Delta Breakpoint",
   "theme": "void",
-  "parTimeSec": 75,
+  "heroId": "karim",
   "bossLevel": true,
+  "parTimeSec": 75,
   "playerStart": { "x": 3, "y": 13 },
   "legend": {
     "#": "solid",
     "=": "oneway",
     "^": "spike",
     "S": "spring",
-    "B": "crumble"
+    "B": "crumble",
+    "?": "qblock",
+    "K": "brick"
   },
-  "hint": "BOSS: KERNEL WARDEN! Stomp its glowing crown 6 times across 3 phases to unlock the exit!",
+  "hint": "BOSS: DON KALO-BAZAR! Fire Flare Cannon (Click/F), shoot Fuel Drums & unleash [E] Broadside!",
   "map": [
     "############################################",
     "#..........................................#",
@@ -26,7 +29,7 @@
     "#..........................................#",
     "#......======..................======......#",
     "#..........................................#",
-    "#..........................................#",
+    "#.........K?.....................?K........#",
     "#..........................................#",
     "#..........................................#",
     "#....S................................S....#",
@@ -34,18 +37,14 @@
     "############################################"
   ],
   "objects": [
-    {
-      "type": "npc.cipher",
-      "x": 7,
-      "y": 14,
-      "name": "Cipher",
-      "lines": [
-        "That is the Kernel Warden — Decodify's core firewall!",
-        "Use the springs and perches to stomp its glowing red crown.",
-        "Watch out when it turns yellow in Phase 3 — Dash through its orbs!"
-      ]
-    },
+    { "type": "prop.scenery", "x": 6, "y": 14, "propId": "ctg_container", "scale": 0.9 },
+    { "type": "prop.scenery", "x": 36, "y": 14, "propId": "ctg_anchor", "scale": 0.9 },
+    { "type": "prop.drum", "x": 14, "y": 14 },
+    { "type": "prop.drum", "x": 29, "y": 14 },
     { "type": "heart", "x": 9, "y": 8 },
+    { "type": "qblock", "x": 11, "y": 11, "reward": "powerup" },
+    { "type": "qblock", "x": 33, "y": 11, "reward": "powerup" },
+    { "type": "pipe", "x": 19, "y": 14, "warpX": 21, "warpY": 4, "label": "HIGH DECK [↓]" },
     { "type": "heart", "x": 34, "y": 8 },
     { "type": "crystal.dash", "x": 15, "y": 9 },
     { "type": "crystal.dash", "x": 28, "y": 9 },
@@ -57,7 +56,18 @@
     { "type": "shard", "x": 8, "y": 7 },
     { "type": "shard", "x": 21, "y": 4 },
     { "type": "shard", "x": 35, "y": 7 },
-    { "type": "enemy.boss", "x": 25, "y": 13 },
-    { "type": "goal", "x": 40, "y": 14, "locked": true }
+    { "type": "enemy.boss_bd", "x": 25, "y": 13 },
+    {
+      "type": "npc.handover",
+      "x": 38,
+      "y": 14,
+      "heroId": "zara",
+      "name": "Zara",
+      "lines": [
+        "Beat Don Kalo-Bazar and bring the Pran-Cipher Core into Dhaka’s Neon Grid!",
+        "ডন কালো-বাজারকে হারিয়ে প্রাণ-সাইফার কোরটা ঢাকার হাইওয়েতে নিয়ে আসো!"
+      ]
+    },
+    { "type": "goal", "x": 41, "y": 14, "locked": true }
   ]
 }

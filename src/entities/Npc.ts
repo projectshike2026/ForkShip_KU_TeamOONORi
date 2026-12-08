@@ -12,8 +12,8 @@ export interface NpcOptions {
 }
 
 /**
- * A friendly NPC with a speech bubble, pulsing chat badge, and camera-clamped
- * bubble placement so dialogue never clips off-screen.
+ * Friendly NPC / Handover Partner supporting both 32x32 and 72x80 HD sprites,
+ * with camera-clamped speech bubbles and pulsing indicator.
  */
 export class Npc extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.StaticBody;
@@ -25,24 +25,43 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
   private bubble?: Phaser.GameObjects.Text;
   private label: Phaser.GameObjects.Text;
   private indicator: Phaser.GameObjects.Text;
+  private isHd: boolean;
 
   constructor(scene: GameScene, x: number, y: number, options: NpcOptions) {
     super(scene, x, y, options.texture ?? TEX.npc);
     this.npcName = options.name;
     this.lines = options.lines.length > 0 ? options.lines : ['...'];
+    this.isHd = this.height > 40;
+
+    if (this.isHd) {
+      this.setOrigin(0.5, 1);
+      this.y = y + GAME.TILE_SIZE / 2 + 4;
+    }
 
     scene.add.existing(this);
     scene.physics.add.existing(this, true);
     this.setDepth(DEPTH.npcs);
-    this.body.setSize(26, 28);
-    this.body.setOffset(3, 4);
+
+    if (this.isHd) {
+      this.body.setSize(30, 48);
+      this.body.setOffset(this.width / 2 - 15, this.height - 52);
+      this.body.updateFromGameObject();
+    } else {
+      this.body.setSize(26, 28);
+      this.body.setOffset(3, 4);
+    }
+
     scene.groups.npcs.add(this);
 
+    const labelY = this.isHd ? this.y + 2 : this.y + 19;
+    const indY = this.isHd ? this.y - 74 : this.y - 24;
+
     this.label = scene.add
-      .text(x, y + 19, this.npcName, {
+      .text(x, labelY, this.npcName, {
         fontFamily: GAME.FONT,
         fontSize: '11px',
-        color: '#dbe7ff',
+        fontStyle: 'bold',
+        color: '#ffe9a8',
         stroke: '#0b1220',
         strokeThickness: 3,
       })
@@ -50,13 +69,13 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
       .setDepth(DEPTH.npcs);
 
     this.indicator = scene.add
-      .text(x, y - 24, '💬', { fontSize: '12px' })
+      .text(x, indY, '💬', { fontSize: '13px' })
       .setOrigin(0.5)
       .setDepth(DEPTH.npcs);
 
     scene.tweens.add({
       targets: this.indicator,
-      y: y - 29,
+      y: indY - 5,
       duration: 750,
       yoyo: true,
       repeat: -1,
@@ -70,9 +89,6 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     });
   }
 
-  /**
-   * Replace dialogue (e.g. from AI service) and restart from the first line.
-   */
   setLines(lines: string[]): void {
     if (lines.length === 0) return;
     this.lines = lines;
@@ -82,7 +98,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
 
   talk(time: number): void {
     if (time < this.nextTalkAt) return;
-    this.nextTalkAt = time + 1150;
+    this.nextTalkAt = time + 1250;
 
     const line = this.lines[this.lineIndex % this.lines.length];
     this.lineIndex += 1;
@@ -95,8 +111,8 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
     this.indicator.setVisible(false);
 
     const levelWidthPx = (this.scene as GameScene).level?.widthPx ?? GAME.WIDTH;
-    const clampedX = clamp(this.x, 120, Math.max(120, levelWidthPx - 120));
-    const startY = Math.max(88, this.y - 24);
+    const clampedX = clamp(this.x, 125, Math.max(125, levelWidthPx - 125));
+    const startY = Math.max(88, this.isHd ? this.y - 74 : this.y - 24);
 
     const bubble = this.scene.add
       .text(clampedX, startY, line, {
@@ -106,7 +122,7 @@ export class Npc extends Phaser.Physics.Arcade.Sprite {
         backgroundColor: '#f4f8ff',
         padding: { x: 9, y: 6 },
         align: 'center',
-        wordWrap: { width: 210 },
+        wordWrap: { width: 220 },
       })
       .setOrigin(0.5, 1)
       .setDepth(DEPTH.npcs + 2)

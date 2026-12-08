@@ -1,6 +1,7 @@
 import { AI_OFFLINE_SIM_KEY } from '@/config/game';
 import { aiConfig, ask, askJson, askLines } from '@/ai/client';
 import { generateSeededGlitchLevel } from '@/ai/proceduralLevel';
+import { MAP1_STAGES, type BilingualLine } from '@/content/storyMap1';
 import { validateLevel } from '@/utils/validateLevel';
 import type { LevelDef, ThemeName } from '@/types';
 
@@ -15,30 +16,30 @@ export interface HintOutcome {
   source: 'ai' | 'fallback';
 }
 
+export interface StoryOutcome {
+  lines: BilingualLine[];
+  source: 'ai' | 'fallback';
+}
+
 const FALLBACK_HINTS: Record<string, string[]> = {
   '1-1': [
-    'Tap SPACE twice for a mid-air double jump, and press SHIFT or X to Dash across pits!',
-    'Bounce on the Spring pad and touch the green crystal to reach the upper Data Shard.',
+    'Morog: Collect 12+ toll coins! Shoot Syndicate Scouts (Click/F) or orange Fuel Drums [পটকা ড্রাম]!',
+    'Press [E] for Feather Volley & SPACE twice for Double Jump.',
   ],
   '1-2': [
-    'Hold S or Down on wooden bridges to drop through cleanly to hidden coins.',
-    'Climb the western ledges for the Gold Key before approaching the locked Gate.',
+    'Raja: Watch crosswind gusts! Hold S/Down on wooden bridges to drop through & press [E] for Lotus Wheels!',
   ],
   '1-3': [
-    'Stomp Hover Drones from above to launch higher over spike chasms!',
-    'Pulse Turrets flash orange just before firing — jump or dash past the orb.',
+    'Majhi Babu: Hit Jolodoshu Pirates with Cryo Harpoon to slow them by 55% & [E] for 360° Tidal Surge!',
   ],
-  '2-1': [
-    'Grab the Cyan Key on the western perch before taking the lift to the summit Gate.',
-    'Keep moving across crumbling brown blocks — they shake before dropping!',
+  '1-4': [
+    'Sundar: In Midnight Darkness, Slash (Click/F) with Shamshir to DEFLECT Dengue-X shots back!',
   ],
-  '2-2': [
-    'Touch green Dash Crystals in mid-air to immediately refresh both Dash and Double Jump.',
-    'Chain Hover Drone stomps and dashes to soar straight across the abyss.',
+  '1-5': [
+    'Kankal: Bounce Terracotta Potkas off walls & find the Gold Key on the upper left ledge!',
   ],
-  '2-3': [
-    'Use the corner Springs to rise above Kernel Warden and stomp its red crown 6 times!',
-    'In Phase 3, dash horizontally when the boss leaps to dodge its 3-way plasma fan.',
+  '1-6': [
+    'Capt. Karim: Shoot orange Fuel Drums when Don Kalo-Bazar walks past for massive splash damage!',
   ],
 };
 
@@ -63,12 +64,10 @@ export function setOfflineSimulated(enabled: boolean): void {
   }
 }
 
-/** For tests: reset cached gateway probe status. */
 export function resetAiGatewayCache(): void {
   gatewayKnownOnline = null;
 }
 
-/** Quick non-blocking ping to check whether an AI gateway responds cleanly. */
 export async function probeAiGateway(force = false): Promise<boolean> {
   if (isOfflineSimulated()) return false;
   if (!force && gatewayKnownOnline !== null) return gatewayKnownOnline;
@@ -97,9 +96,61 @@ export async function probeAiGateway(force = false): Promise<boolean> {
 }
 
 /**
- * Generates contextual NPC lines asynchronously (non-blocking).
- * Returns null if offline/simulated so authored fallback lines stay active.
+ * AI Bilingual Narrative Director: enriches stage intro / handover lines in
+ * both English & Bangla based on live player state, falling back cleanly offline.
  */
+export async function fetchBilingualStoryLines(params: {
+  levelId: string;
+  heroName: string;
+  stageTitleEn: string;
+  hp: number;
+  deaths: number;
+  coins: number;
+  mode: 'intro' | 'handover';
+}): Promise<StoryOutcome> {
+  const stage = MAP1_STAGES[params.levelId];
+  const fallback =
+    params.mode === 'handover'
+      ? stage?.handoverLines ?? []
+      : stage?.introLines ?? [];
+
+  if (isOfflineSimulated() || gatewayKnownOnline === false || fallback.length === 0) {
+    return { lines: fallback, source: 'fallback' };
+  }
+
+  const prompt = [
+    `Write 1 short emotional relay dialogue line in BOTH English and natural Bengali (বাংলা) for Decodify.`,
+    `Hero: ${params.heroName}, Stage: "${params.stageTitleEn}", Mode: ${params.mode}.`,
+    `Player context: HP ${params.hp}/100, deaths here ${params.deaths}, coins ${params.coins}.`,
+    `Return JSON array with 1 object: [{"speaker":"${params.heroName}","en":"max 18 words","bn":"Bangla translation max 18 words"}].`,
+  ].join('\n');
+
+  const generated = await askJson<BilingualLine[]>(
+    prompt,
+    (v): v is BilingualLine[] =>
+      Array.isArray(v) &&
+      v.length > 0 &&
+      typeof v[0]?.speaker === 'string' &&
+      typeof v[0]?.en === 'string' &&
+      typeof v[0]?.bn === 'string',
+    { temperature: 0.7 },
+  );
+
+  if (!generated) {
+    return { lines: fallback, source: 'fallback' };
+  }
+
+  return {
+    lines: generated.map((item, idx) => ({
+      speaker: item.speaker.slice(0, 40),
+      heroId: fallback[idx]?.heroId ?? fallback[0]?.heroId,
+      en: item.en.slice(0, 140),
+      bn: item.bn.slice(0, 160),
+    })),
+    source: 'ai',
+  };
+}
+
 export async function fetchDynamicNpcLines(params: {
   levelId: string;
   levelName: string;
@@ -116,25 +167,19 @@ export async function fetchDynamicNpcLines(params: {
   if (cached) return cached;
 
   const prompt = [
-    `You are "${params.npcName}", a friendly cyber-guide NPC in the 2D platformer Decodify.`,
-    `Stage: "${params.levelName}" (theme: ${params.theme}).`,
-    `Player stats: ${params.lives} lives left, ${params.deaths} deaths here, ${params.coins} coins.`,
-    `Write exactly 3 short punchy lines (max 12 words each) reacting to their situation and hinting at movement/hazards.`,
-    `Plain lines only, no quotes, no numbering.`,
+    `You are "${params.npcName}", a relay partner in Decodify.`,
+    `Stage: "${params.levelName}" (${params.theme}). Player has ${params.lives} lives, ${params.deaths} deaths, ${params.coins} coins.`,
+    `Write 2 short urgent lines (max 12 words each): 1 in English, 1 in Bangla (বাংলা). Plain lines only.`,
   ].join('\n');
 
   const lines = await askLines(prompt, { temperature: 0.75 });
   if (!lines || lines.length === 0) return null;
 
-  const trimmed = lines.slice(0, 3).map((l) => l.slice(0, 96));
+  const trimmed = lines.slice(0, 2).map((l) => l.slice(0, 110));
   dialogueCache.set(cacheKey, trimmed);
   return trimmed;
 }
 
-/**
- * Returns an AI tactical hint for the current level, with guaranteed curated
- * offline fallback if the gateway is unreachable or simulated offline.
- */
 export async function fetchTacticalHint(params: {
   levelId: string;
   levelName: string;
@@ -143,7 +188,7 @@ export async function fetchTacticalHint(params: {
   bossLevel?: boolean;
 }): Promise<HintOutcome> {
   const pool = FALLBACK_HINTS[params.levelId] ?? [
-    'Use Double Jump (SPACE twice) + Dash (SHIFT/X) to clear tricky hazards and grab Shards!',
+    'Use Click/F to attack, [E] for Special Power, and SPACE twice for Double Jump!',
   ];
   const fallbackText = pool[params.deaths % pool.length];
 
@@ -157,9 +202,9 @@ export async function fetchTacticalHint(params: {
   }
 
   const prompt = [
-    `You are Decodify's tactical AI coach. Give ONE concise gameplay tip (max 18 words) for stage "${params.levelName}" (theme: ${params.theme}${params.bossLevel ? ', boss fight' : ''}).`,
-    `Abilities available: Double Jump (Space), Dash (Shift/X), Drop-through bridges (S/Down), Stomp enemies.`,
-    `Player deaths so far: ${params.deaths}. Plain text only.`,
+    `You are Decodify's tactical AI coach. Give ONE concise tip (max 18 words) for "${params.levelName}"${params.bossLevel ? ' (boss fight)' : ''}.`,
+    `Controls: Click/F attack/deflect, [E] special power, Space x2 double jump, Shift/X dash.`,
+    `Deaths here: ${params.deaths}. Plain text only.`,
   ].join('\n');
 
   const reply = await ask(prompt, { temperature: 0.6 });
@@ -180,25 +225,20 @@ Schema:
   "parTimeSec": 50,
   "playerStart": { "x": number, "y": number },
   "legend": { "#": "solid", "=": "oneway", "^": "spike", "S": "spring", "B": "crumble" },
-  "map": string[], // 15 rows, EVERY row exactly 44 chars wide
+  "map": string[],
   "objects": [
     { "type": "goal", "x": number, "y": number },
-    { "type": "coin" | "shard" | "crystal.dash" | "checkpoint" | "enemy.walker" | "enemy.charger" | "enemy.drone", "x": number, "y": number }
+    { "type": "coin" | "shard" | "crystal.dash" | "checkpoint" | "enemy.enforcer" | "enemy.jolodoshu" | "enemy.denguex", "x": number, "y": number }
   ],
   "hint": string
 }
 Rules:
-- Bottom 2 rows (index 13, 14) must be solid '#' except up to three 2-to-3-tile gaps.
-- playerStart must be at empty tile (e.g. {"x": 2, "y": 11}) above solid ground.
+- 15 rows, EVERY row exactly 44 chars wide.
+- Bottom 2 rows (index 13, 14) must be '#' except up to three 2-to-3-tile gaps.
+- playerStart must be at empty tile (e.g. {"x": 2, "y": 11}) above solid floor.
 - Include exactly ONE "goal" at y=12 on solid floor near x=40.
-- Include 6-10 "coin", 2-3 "shard", 2-3 enemies, 1 "checkpoint", 1 "crystal.dash".
-- Every row in "map" must have identical length (44 chars). Only use '.', '#', '=', '^', 'S', 'B'.`;
+- Include 6-10 "coin", 2-3 "shard", 2-3 enemies, 1 "checkpoint", 1 "crystal.dash".`;
 
-/**
- * Generates a playable, schema-validated bonus level via AI, retrying once with
- * validator errors if malformed, and seamlessly falling back to the seeded
- * procedural generator when offline.
- */
 export async function generateBonusSectorLevel(options: {
   theme: ThemeName;
   seed?: number;
@@ -230,7 +270,7 @@ export async function generateBonusSectorLevel(options: {
     return res.errors.length === 0;
   };
 
-  const basePrompt = `Generate an exciting 44x15 Decodify bonus sector with theme "${safeTheme}", seed ${seed}. Include springs, elevated platforms, dash crystals, 3 shards, and a fair route to the goal.`;
+  const basePrompt = `Generate an exciting 44x15 Decodify bonus sector with theme "${safeTheme}", seed ${seed}.`;
 
   let candidate = await askJson<LevelDef>(basePrompt, isLevelValid, {
     system: LEVEL_SYSTEM_PROMPT,
@@ -238,7 +278,7 @@ export async function generateBonusSectorLevel(options: {
   });
 
   if (!candidate && lastErrors.length > 0) {
-    const retryPrompt = `${basePrompt}\n\nYour previous JSON failed validation with these errors:\n${lastErrors.slice(0, 5).join('\n')}\nFix all errors and output valid JSON only.`;
+    const retryPrompt = `${basePrompt}\n\nPrevious JSON errors:\n${lastErrors.slice(0, 5).join('\n')}\nFix all errors and output JSON only.`;
     candidate = await askJson<LevelDef>(retryPrompt, isLevelValid, {
       system: LEVEL_SYSTEM_PROMPT,
       temperature: 0.5,

@@ -1,8 +1,9 @@
 {
-  "id": "2-1",
-  "world": 2,
-  "name": "Dusk Spire",
-  "theme": "dusk",
+  "id": "1-5",
+  "world": 1,
+  "name": "Forgotten Ruins",
+  "theme": "cave",
+  "heroId": "kankal",
   "parTimeSec": 65,
   "playerStart": { "x": 3, "y": 20 },
   "legend": {
@@ -10,9 +11,11 @@
     "=": "oneway",
     "^": "spike",
     "S": "spring",
-    "B": "crumble"
+    "B": "crumble",
+    "?": "qblock",
+    "K": "brick"
   },
-  "hint": "Ascend the Firewall Spire! Watch for crumbling stairs and unlock the high gate.",
+  "hint": "Shalban Kankal: Throw exploding Potkas (Click/F), grab the Gold Key & unlock the Temple Seal!",
   "map": [
     ".........................................................#......",
     ".........................................................#......",
@@ -33,46 +36,54 @@
     ".........BBBB.....................=====.........................",
     "................................................................",
     "....................=====....................====...............",
-    "................................................................",
+    "............?K?K?...............................................",
     ".......S................................................S.......",
     "......###.....................^^.......................###......",
     "###################################....#########################",
     "###################################....#########################"
   ],
   "objects": [
-    {
-      "type": "npc.scout",
-      "x": 5,
-      "y": 21,
-      "name": "Nova",
-      "lines": [
-        "The Firewall Spire climbs high above the canyon!",
-        "Ride the vertical lift on the right side or use Springs + Dash.",
-        "Find the Cyan Key on the western perch before rushing the summit gate."
-      ]
-    },
+    { "type": "prop.scenery", "x": 7, "y": 21, "propId": "cumilla_stupa", "scale": 1.1 },
+    { "type": "prop.scenery", "x": 45, "y": 21, "propId": "cumilla_roshmalai", "scale": 0.95 },
+    { "type": "prop.drum", "x": 20, "y": 21, "texture": "prop-cumilla_lamp" },
+    { "type": "prop.drum", "x": 51, "y": 21, "texture": "prop-cumilla_lamp" },
     { "type": "coin", "x": 10, "y": 15 },
+    { "type": "qblock", "x": 14, "y": 19, "reward": "powerup" },
+    { "type": "qblock", "x": 43, "y": 15, "reward": "1up" },
+    { "type": "pipe", "x": 24, "y": 21, "warpX": 37, "warpY": 9, "label": "RUIN WARP [↓]" },
+    { "type": "enemy.shell", "x": 22, "y": 21 },
     { "type": "coin", "x": 11, "y": 15 },
     { "type": "coin", "x": 14, "y": 11 },
     { "type": "coin", "x": 15, "y": 11 },
     { "type": "shard", "x": 16, "y": 11 },
-    { "type": "key", "x": 24, "y": 8, "color": "cyan" },
+    { "type": "key", "x": 24, "y": 8, "color": "gold" },
     { "type": "coin", "x": 21, "y": 17 },
     { "type": "coin", "x": 22, "y": 17 },
-    { "type": "enemy.walker", "x": 18, "y": 21 },
-    { "type": "enemy.turret", "x": 27, "y": 21 },
+    { "type": "enemy.boneraider", "x": 18, "y": 21 },
+    { "type": "enemy.enforcer", "x": 27, "y": 21 },
     { "type": "checkpoint", "x": 33, "y": 21 },
     { "type": "platform.moving", "x": 38, "y": 20, "dx": 0, "dy": -5, "speed": 75 },
     { "type": "coin", "x": 37, "y": 10 },
     { "type": "coin", "x": 38, "y": 10 },
     { "type": "shard", "x": 39, "y": 4 },
     { "type": "heart", "x": 43, "y": 21 },
-    { "type": "enemy.charger", "x": 49, "y": 21 },
-    { "type": "enemy.drone", "x": 47, "y": 12, "range": 3, "speed": 85 },
+    { "type": "enemy.boneraider", "x": 49, "y": 21 },
+    { "type": "enemy.denguex", "x": 47, "y": 12 },
     { "type": "coin", "x": 50, "y": 13 },
     { "type": "coin", "x": 51, "y": 13 },
     { "type": "shard", "x": 54, "y": 6 },
-    { "type": "gate", "x": 57, "y": 6, "color": "cyan" },
-    { "type": "goal", "x": 61, "y": 6 }
+    { "type": "gate", "x": 57, "y": 6, "color": "gold" },
+    {
+      "type": "npc.handover",
+      "x": 59,
+      "y": 6,
+      "heroId": "karim",
+      "name": "Capt. Karim",
+      "lines": [
+        "Dawn breaks, Kankal—but Don Kalo-Bazar blocks the Delta Bridge! Hand me the Core!",
+        "ভোর হয়েছে, কঙ্কাল—কিন্তু সামনে ডন কালো-বাজার! কোরটা দাও, আমি পথ পরিষ্কার করছি!"
+      ]
+    },
+    { "type": "goal", "x": 62, "y": 6 }
   ]
 }

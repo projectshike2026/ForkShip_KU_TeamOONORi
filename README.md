@@ -1,8 +1,8 @@
-# Decodify: Decode December Hackathon Edition
+# Decodify: Super Mario World 1 Edition
 
-**Decodify** is an expanded, polished 2D Phaser 3 + TypeScript platformer built on the Decode December starter kit, featuring 6 handcrafted stages across 2 worlds, a 3-phase boss fight, original movement abilities, custom enemies and puzzles, procedural pixel art, synthesized WAV audio, and AI-powered bonus content with bulletproof offline fallbacks.
+**Decodify** is an industry-grade 2D Mario-style action platformer built in Phaser 3 + TypeScript for the **Decode December Hackathon 2026**. Race across 6 classic World 1 stages (`1-1` Overworld through `1-6` Boss Castle) featuring `?` Question Blocks, Breakable Bricks, Super/Fire/Star/1-Up Power-Ups, Warp Pipes & Piranha Plants, Shell Beetle Bowling, Winged Hoppers, Flagpole Height Bonuses + Fireworks, and AI-crafted Bonus Sectors with offline fallback.
 
-## Prerequisites and quickstart
+## Quickstart
 
 Requires **Node 22.12+ LTS** (`node -v`).
 
@@ -11,64 +11,45 @@ npm install
 npm run dev
 ```
 
-On Windows PowerShell, if `npm` fails with a script execution policy error, use `npm.cmd`.
+On Windows PowerShell, use `npm.cmd` if script execution policy blocks `npm`.
 
 ## Controls
 
 | Action | Keys |
 | :--- | :--- |
 | Move | `A` / `D` or Left / Right |
-| Jump / Double Jump | `Space`, `W`, `Z`, or Up (press again mid-air for double jump) |
-| Air / Ground Dash | `Shift`, `X`, or `J` (can jump-cancel out of dash; dodges energy orbs) |
-| Drop Through One-Way Platforms | `S` or Down |
+| Jump / Double Jump | `Space`, `W`, `Z`, or Up |
+| Primary Attack / Melee Deflect | `Left-Click` or `F` |
+| Signature Superpower | `Right-Click` or `E` |
+| Air / Ground Dash (Dodge Orbs) | `Shift`, `X`, or `J` |
+| Drop Through Bridges / Enter Warp Pipes | `S` or Down |
 | Tactical Hint (AI / Fallback) | `H` |
 | Mute / Unmute Audio | `M` |
 | Pause / Resume | `Esc` or `P` |
-| Restart Level | `R` (on Title screen: press `R` twice to reset saved progress) |
+| Restart Stage | `R` (on Title screen: press `R` twice to reset save) |
 | Live Physics Tuning Panel | `~` (backtick) |
-| Generate AI Glitch Sector | `G` (on Level Select; press `O` to toggle Offline Simulation) |
-| Unlock All Campaign Levels (Judges) | `U` (on Level Select) |
+| AI Bonus Sector Generator | `G` (on Stage Select; `O` toggles Offline Simulation) |
+| Unlock All Stages (Judges) | `U` (on Stage Select) |
 
-Touch devices automatically get on-screen controls (`◀`, `▶`, `▼`, `⚡`, `⤒`).
+## Map 1: 6 Relay Stages & Playable Heroes
 
-## What was rebuilt & added
+1. **`1-1` Morning Trail (*ভোরের পথ*)** — **Commander Morog** (*Harbor Scattergun · `[E]` Feather Volley*): Dawn breeze; collect toll coins & battle Syndicate Scouts (`Enforcer`) before passing the Core to Raja.
+2. **`1-2` Canopy Highway (*জঙ্গল হাইওয়ে রিলে*)** — **Raja the Rider** (*BD-9 Pistol · `[E]` Lotus Wheel Barrage*): Crosswind gusts, rickshaw ramps, crumbling bridges, and Jolodoshu raiders.
+3. **`1-3` Monsoon Crossing (*বর্ষার নদী ও ঘাট*)** — **Majhi Babu** (*Cryo Harpoon · `[E]` Kirtankhola Tidal Surge*): Heavy dusk rain, bobbing Guava Boats, river buoys, and freezing shots against Pirates & Smugglers.
+4. **`1-4` Nightfall Ambush (*রাতের অন্ধকারে হামলা*)** — **Sundar the Bengal** (*Crimson Shamshir · `[E]` Royal Dash & Slash*): Midnight darkness with spotlight aura; slash to **deflect** nocturnal **Dengue-X Drone** shots!
+5. **`1-5` Forgotten Ruins (*শালবন ও ভোরের কুয়াশা*)** — **Shalban Kankal** (*Terracotta Potka · `[E]` Spirit Beam*): Pre-dawn fog; bounce clay explosives, defeat Bone Raiders, and unlock the Gold Temple Seal.
+6. **`1-6` Delta Breakpoint (*বদ্বীপের শেষ সীমানা*)** — **Capt. Karim** (*Port Flare Cannon · `[E]` Flare Broadside*): Stormy dawn boss arena against **Don Kalo-Bazar** blocking the city highway overpass!
 
-### 1. Bug Fixes from the Starter
-- **One-way platform drop-through (`S` / `Down`)**: Wired `InputManager.down` into `Player` and `GameScene` `oneways` collider process callback so players can drop cleanly through wooden bridges without falling through solid terrain.
-- **Zero-life death / restart race fix**: Fixed `GameScene.handleEnemy()` and `R` restart handling so lethal hits immediately lock state and trigger game-over instead of allowing `0`-heart restarts.
-- **Fair stomp & ledge detection**: Improved enemy stomp threshold (`vy >= -20` + top overlap margin) and upgraded `Walker` to query `LevelManager.hasFloorAt()` (both solid and one-way tiles).
-- **Moving platform downward carry**: Expanded rider carry vertical snap tolerance (`14px`) so descending elevators stay rock-solid.
-- **Multi-world Level Select & Save v2**: Fixed horizontal/vertical card overflow on Level Select and upgraded `SaveManager` to `v2` (with automatic `v1` migration) to persist star ratings (`1–3★`) and best clear times.
-- **Camera-clamped NPC bubbles**: Clamped `Npc` dialogue bubbles inside stage bounds with pulsing chat indicators.
+## Audio, Art & AI Offline Fallback
 
-### 2. World & Level Expansion (6 Stages · 2 Worlds)
-- **World 1 · Verdant Circuit**
-  - `1-1` **Signal Awakening** (`meadow`): Reworked opening stage introducing Double Jump, Dash, Checkpoints, Byte (`npc.oracle`), and 3 hidden Data Shards.
-  - `1-2` **Relay Canyon** (`dusk`): Moving platforms, crumbling bridges, one-way drop-throughs, Gold Key & Cipher Gate puzzle, and Volt Rams.
-  - `1-3` **Neon Undergrid** (`cave`): Cavern chasm chaining Dash Crystals, Hover Drones, and Pulse Turrets.
-- **World 2 · Firewall Citadel**
-  - `2-1` **Dusk Spire** (`dusk`): Vertical tower ascent with moving lifts, crumbling stairs, Cyan Key & summit Gate.
-  - `2-2` **Cipher Gauntlet** (`night`): Starlit precision platforming across drone bounce chains and dash crystal gaps.
-  - `2-3` **Core Guardian** (`void`): Boss arena against **Kernel Warden** (6 HP, 3 escalating phases) guarding the locked final exit portal.
+- **HD Cel-Shaded Vector Engine (`src/core/hdArt.ts`)**: Anti-aliased Canvas2D sprites for all 7 Bangladeshi heroes, 8 weapons, 6 villains, and 12 cultural landmarks rendered cleanly at boot.
+- **Audio (`scripts/generate-audio.ts`, `public/audio/`)**: 13 original CC0 PCM-synthesized WAV sound effects and music tracks, safely guarded by `AudioManager` (`src/core/audio.ts`).
+- **AI Integration (`src/ai/service.ts`)**: Bilingual AI Story Director, dynamic NPC dialogue, tactical hints (`H`), and schema-validated AI Bonus Sector generator (`G`) using `src/ai/client.ts` (`/llm/v1`), with complete deterministic offline fallbacks (and `O` Offline Simulator toggle).
 
-### 3. Original Mechanics, Enemies & Polish
-- **Player Abilities**: Double Jump, Directional Dash with cyan afterimages & jump-canceling, and Dash Crystals (`crystal.dash`) that refresh air mobility mid-air.
-- **Original Entities**: `DataShard` (`shard`), `HeartPickup` (`heart`), `CipherKey` (`key`) + `CipherGate` (`gate`), `CheckpointFlag` (`checkpoint`), `CrumblePlatform` (`crumble` / `B`), and `Projectile`.
-- **Original Enemy Cast & Boss**: `VoltRam` (`enemy.charger` with `!` charge telegraph), `HoverDrone` (`enemy.drone`), `PulseTurret` (`enemy.turret`), and 3-phase `KernelWarden` (`enemy.boss`) with a live HUD Boss HP bar.
-- **Visuals & Juice**: Multi-band theme gradients (`meadow`, `cave`, `dusk`, `night`, `void`), starfields, ambient drifting motes, squash-and-stretch, dust particles, floating score/combo popups, and hitstop.
-- **Audio & Credits**: 13 original 100% CC0 PCM-synthesized WAV sound effects and looping chiptune tracks generated by [`scripts/generate-audio.ts`](scripts/generate-audio.ts) into `public/audio/`. Guarded by `AudioManager` (`src/core/audio.ts`) with persistent mute (`M`) and Pause-menu SFX/BGM volume controls; the game still boots and plays cleanly if `public/audio/` is deleted.
-
-### 4. AI Integration & Offline Fallback Behavior (`+15% Bonus Track`)
-Uses [`src/ai/client.ts`](src/ai/client.ts) (`/llm/v1`) via [`src/ai/service.ts`](src/ai/service.ts) without ever blocking the game loop or hardcoding keys:
-1. **AI Glitch Sector Generator (`G` on Level Select)**: Requests a validated `LevelDef` JSON (`askJson`), validates with `validateLevel()`, retries once with validator error messages if invalid, and falls back seamlessly offline to [`src/ai/proceduralLevel.ts`](src/ai/proceduralLevel.ts) (`generateSeededGlitchLevel`), guaranteeing a playable, validated bonus level every time.
-2. **Dynamic Contextual NPC Dialogue**: Asynchronously calls `askLines` for NPCs based on stage name, theme, player lives, deaths, and coins, applying via `Npc.setLines()` if active and falling back to authored lines offline.
-3. **Tactical Oracle Hints (`H` or `?` button, plus auto-hint after 2 deaths)**: Requests a concise gameplay tip via `ask` with curated per-level offline fallbacks.
-4. **Offline Simulator Toggle (`O` on Level Select or Pause Menu)**: Lets judges test both live AI and deterministic offline fallback behavior in one click.
-
-## Verification & Scripts
+## Verification Scripts
 
 ```bash
-npm run check      # Decodify identity check, secret scan, validate, typecheck, unit tests, build
+npm run check      # Identity check, secret scan, validate, typecheck, unit tests, build
 npm run validate   # Validate all level JSONs
 npm run typecheck  # TypeScript check
 npm test           # Vitest unit tests

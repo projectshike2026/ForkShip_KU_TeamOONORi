@@ -7,19 +7,19 @@ export interface CheckpointPos {
 }
 
 /**
- * Run state that survives scene restarts within a run: lives, coins, shards,
- * score, combo multiplier, and active mid-level checkpoint.
+ * Run state surviving scene restarts: lives, HP, coins, shards, score,
+ * combo multiplier, keys, and mid-level checkpoint.
  */
 class GameState {
   readonly maxLives = 3;
   lives = 3;
-  /** Coins collected across the whole run. */
+  maxHp = 100;
+  hp = 100;
   coins = 0;
   score = 0;
-  /** Coins collected in the current level attempt. */
   levelCoins = 0;
   levelTotalCoins = 0;
-  /** Secret Data Shards collected in the current level. */
+  requiredCoins = 0;
   levelShards = 0;
   levelTotalShards = 0;
   deathsInLevel = 0;
@@ -32,6 +32,7 @@ class GameState {
 
   startRun(levelId: string): void {
     this.lives = this.maxLives;
+    this.hp = this.maxHp;
     this.coins = 0;
     this.score = 0;
     this.totalDeaths = 0;
@@ -39,12 +40,13 @@ class GameState {
     this.startLevel(levelId, true);
   }
 
-  /** Entering a level. Pass resetLevelMeta=true when coming from Select/Next/Retry. */
   startLevel(levelId: string, resetLevelMeta = false): void {
     const switched = this.currentLevelId !== levelId;
     this.currentLevelId = levelId;
+    this.hp = this.maxHp;
     this.levelCoins = 0;
     this.levelShards = 0;
+    this.requiredCoins = 0;
     this.combo = 0;
     this.comboUntil = 0;
     this.keys.clear();
@@ -55,15 +57,18 @@ class GameState {
         this.checkpoint = null;
       }
     }
+    bus.emit('hp:changed', { hp: this.hp, maxHp: this.maxHp });
   }
 
-  setLevelTotals(totalCoins: number, totalShards: number): void {
+  setLevelTotals(totalCoins: number, totalShards: number, requiredCoins = 0): void {
     this.levelTotalCoins = totalCoins;
     this.levelTotalShards = totalShards;
+    this.requiredCoins = requiredCoins;
     bus.emit('coins:changed', {
       coins: this.coins,
       levelCoins: this.levelCoins,
       totalCoins: this.levelTotalCoins,
+      requiredCoins: this.requiredCoins,
     });
     bus.emit('shards:changed', {
       levelShards: this.levelShards,
@@ -80,6 +85,7 @@ class GameState {
       coins: this.coins,
       levelCoins: this.levelCoins,
       totalCoins: this.levelTotalCoins,
+      requiredCoins: this.requiredCoins,
     });
     return gained;
   }
@@ -102,7 +108,7 @@ class GameState {
     } else {
       this.combo = 1;
     }
-    this.comboUntil = timeNow + 2400;
+    this.comboUntil = timeNow + 2600;
     const mult = Math.min(4, 1 + Math.floor((this.combo - 1) / 2));
     bus.emit('combo:changed', { combo: this.combo, multiplier: mult });
     return mult;
@@ -141,6 +147,23 @@ class GameState {
     bus.emit('checkpoint:reached', { x, y });
   }
 
+  /** Apply HP damage. Returns 'alive' if HP > 0, 'retry' if lost 1 life, 'gameover' if 0 lives left. */
+  damageHp(amount: number): 'alive' | 'retry' | 'gameover' {
+    this.hp = Math.max(0, this.hp - amount);
+    bus.emit('hp:changed', { hp: this.hp, maxHp: this.maxHp });
+    if (this.hp > 0) return 'alive';
+    return this.loseLife() ? 'retry' : 'gameover';
+  }
+
+  healHp(amount = 40): boolean {
+    if (this.hp < this.maxHp) {
+      this.hp = Math.min(this.maxHp, this.hp + amount);
+      bus.emit('hp:changed', { hp: this.hp, maxHp: this.maxHp });
+      return true;
+    }
+    return this.healLife();
+  }
+
   healLife(): boolean {
     if (this.lives >= this.maxLives) return false;
     this.lives += 1;
@@ -148,7 +171,6 @@ class GameState {
     return true;
   }
 
-  /** Returns true when the player still has lives left. */
   loseLife(countDeath = true): boolean {
     this.lives = Math.max(0, this.lives - 1);
     if (countDeath) {
@@ -162,7 +184,7 @@ class GameState {
   }
 
   computeStars(elapsedMs: number, parTimeSec: number): number {
-    let stars = 1; // 1 star for completing
+    let stars = 1;
     const shardGoalMet =
       this.levelTotalShards > 0
         ? this.levelShards >= this.levelTotalShards
@@ -174,10 +196,12 @@ class GameState {
 
   reset(): void {
     this.lives = this.maxLives;
+    this.hp = this.maxHp;
     this.coins = 0;
     this.score = 0;
     this.levelCoins = 0;
     this.levelTotalCoins = 0;
+    this.requiredCoins = 0;
     this.levelShards = 0;
     this.levelTotalShards = 0;
     this.deathsInLevel = 0;

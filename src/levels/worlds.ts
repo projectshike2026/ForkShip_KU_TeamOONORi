@@ -1,13 +1,14 @@
 import level11 from './world1/1-1.json';
 import level12 from './world1/1-2.json';
 import level13 from './world1/1-3.json';
-import level21 from './world2/2-1.json';
-import level22 from './world2/2-2.json';
-import level23 from './world2/2-3.json';
+import level14 from './world1/1-4.json';
+import level15 from './world1/1-5.json';
+import level16 from './world1/1-6.json';
 import type { LevelDef } from '@/types';
 
 /**
- * Campaign worlds and runtime-registered levels (e.g. AI Glitch Sector).
+ * Campaign worlds and runtime-registered levels.
+ * Currently focused on Map 1 (Green Delta & Forest · 6 Story States).
  */
 export interface World {
   id: number;
@@ -18,27 +19,20 @@ export interface World {
 export const WORLDS: World[] = [
   {
     id: 1,
-    name: 'World 1 · Verdant Circuit',
+    name: 'Map 1 · Green Delta & Forest (সবুজ বদ্বীপ ও শালবন)',
     levels: [
       level11 as unknown as LevelDef,
       level12 as unknown as LevelDef,
       level13 as unknown as LevelDef,
-    ],
-  },
-  {
-    id: 2,
-    name: 'World 2 · Firewall Citadel',
-    levels: [
-      level21 as unknown as LevelDef,
-      level22 as unknown as LevelDef,
-      level23 as unknown as LevelDef,
+      level14 as unknown as LevelDef,
+      level15 as unknown as LevelDef,
+      level16 as unknown as LevelDef,
     ],
   },
 ];
 
 const runtimeLevels = new Map<string, LevelDef>();
 
-/** Register a level built at runtime (AI-generated or seeded fallback). */
 export function registerLevel(level: LevelDef): void {
   runtimeLevels.set(level.id, level);
 }
@@ -56,7 +50,6 @@ export function getLevel(id: string): LevelDef | undefined {
 }
 
 export function nextLevel(id: string): LevelDef | undefined {
-  // Campaign progression follows WORLDS order (runtime bonus levels return to select).
   const campaign = WORLDS.flatMap((world) => world.levels);
   const index = campaign.findIndex((level) => level.id === id);
   return index >= 0 ? campaign[index + 1] : undefined;

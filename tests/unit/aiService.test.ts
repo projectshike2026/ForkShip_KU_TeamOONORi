@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  fetchBilingualStoryLines,
   fetchDynamicNpcLines,
   fetchTacticalHint,
   generateBonusSectorLevel,
@@ -23,9 +24,22 @@ describe('AI service offline resilience & validation', () => {
     expect(levelOut.source).toBe('fallback');
     expect(validateLevel(levelOut.level).errors).toEqual([]);
 
+    const storyOut = await fetchBilingualStoryLines({
+      levelId: '1-1',
+      heroName: 'Commander Morog',
+      stageTitleEn: 'Morning Trail',
+      hp: 80,
+      deaths: 0,
+      coins: 5,
+      mode: 'intro',
+    });
+    expect(storyOut.source).toBe('fallback');
+    expect(storyOut.lines.length).toBeGreaterThan(0);
+    expect(storyOut.lines[0].bn.length).toBeGreaterThan(5);
+
     const hintOut = await fetchTacticalHint({
       levelId: '1-1',
-      levelName: 'Signal Awakening',
+      levelName: 'Morning Trail',
       theme: 'meadow',
       deaths: 1,
     });
@@ -34,9 +48,9 @@ describe('AI service offline resilience & validation', () => {
 
     const lines = await fetchDynamicNpcLines({
       levelId: '1-1',
-      levelName: 'Signal Awakening',
+      levelName: 'Morning Trail',
       theme: 'meadow',
-      npcName: 'Byte',
+      npcName: 'Raja',
       deaths: 0,
       lives: 3,
       coins: 5,
@@ -60,19 +74,16 @@ describe('AI service offline resilience & validation', () => {
 
     const fetchMock = vi
       .fn()
-      // 1. /models probe succeeds
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({ data: [{ id: 'auto' }] }),
       })
-      // 2. First level attempt: invalid (no goal)
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
           choices: [{ message: { content: JSON.stringify({ ...validLevel, objects: [] }) } }],
         }),
       })
-      // 3. Retry: fixed valid JSON
       .mockResolvedValueOnce({
         ok: true,
         json: async () => ({
@@ -98,7 +109,7 @@ describe('AI service offline resilience & validation', () => {
       .mockResolvedValue({
         ok: true,
         json: async () => ({
-          choices: [{ message: { content: 'Sure, here is a cool level: not json!' } }],
+          choices: [{ message: { content: 'Not JSON!' } }],
         }),
       });
     vi.stubGlobal('fetch', fetchMock);

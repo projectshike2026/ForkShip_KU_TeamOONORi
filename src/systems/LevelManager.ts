@@ -5,6 +5,8 @@ import { createEntity } from '@/core/Registry';
 import { TEX } from '@/core/textures';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
 import { CrumblePlatform } from '@/entities/CrumblePlatform';
+import { BrickBlock } from '@/entities/BrickBlock';
+import { QuestionBlock } from '@/entities/QuestionBlock';
 import { Spring } from '@/entities/Spring';
 import { Spikes } from '@/entities/Spikes';
 import { tileCenter } from '@/utils/math';
@@ -32,6 +34,7 @@ export class LevelManager {
 
   private solidGrid = new Set<string>();
   private onewayGrid = new Set<string>();
+  private blockOverrideGrid = new Set<string>();
   private spawned: Phaser.GameObjects.GameObject[] = [];
 
   constructor(
@@ -85,6 +88,11 @@ export class LevelManager {
 
   private buildTiles(): void {
     const theme = resolveTheme(this.def.theme);
+    for (const spec of this.def.objects ?? []) {
+      if (spec.type === 'qblock' || spec.type === 'brick') {
+        this.blockOverrideGrid.add(`${spec.x},${spec.y}`);
+      }
+    }
 
     for (let y = 0; y < this.heightTiles; y++) {
       for (let x = 0; x < this.widthTiles; x++) {
@@ -121,6 +129,16 @@ export class LevelManager {
             break;
           case 'crumble':
             this.spawned.push(new CrumblePlatform(this.scene, px, py));
+            break;
+          case 'qblock':
+            if (!this.blockOverrideGrid.has(`${x},${y}`)) {
+              this.spawned.push(new QuestionBlock(this.scene, px, py, 'coin'));
+            }
+            break;
+          case 'brick':
+            if (!this.blockOverrideGrid.has(`${x},${y}`)) {
+              this.spawned.push(new BrickBlock(this.scene, px, py));
+            }
             break;
         }
       }

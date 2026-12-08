@@ -1,20 +1,26 @@
 {
   "id": "1-3",
   "world": 1,
-  "name": "Neon Undergrid",
-  "theme": "cave",
-  "parTimeSec": 62,
-  "playerStart": { "x": 2, "y": 14 },
+  "name": "Monsoon Crossing",
+  "theme": "dusk",
+  "heroId": "babu",
+  "parTimeSec": 60,
+  "playerStart": {
+    "x": 2,
+    "y": 14
+  },
   "legend": {
     "#": "solid",
     "=": "oneway",
     "^": "spike",
     "S": "spring",
-    "B": "crumble"
+    "B": "crumble",
+    "?": "qblock",
+    "K": "brick"
   },
-  "hint": "Touch green Dash Crystals in mid-air to refresh your Dash & Double Jump!",
+  "hint": "Majhi Babu: Freeze Jolodoshu Pirates with Cryo Harpoon & press [E] for Tidal Surge!",
   "map": [
-    "####################################################################################",
+    "....................................................................................",
     "....................................................................................",
     "....................................................................................",
     "....................................................................................",
@@ -28,31 +34,30 @@
     ".........................................................====.......................",
     "....................................S...............................................",
     ".............BBBB..................###......................................##......",
-    "...................................###......................................##......",
+    "......?K?K?........................###......................................##......",
     "........^^^...........^^^^....................^^^^^^...........^^^^^^.......##......",
     "##################..########..############..##########..################..##########",
     "##################..########..############..##########..################..##########"
   ],
   "objects": [
-    {
-      "type": "npc.oracle",
-      "x": 5,
-      "y": 15,
-      "name": "Byte",
-      "lines": [
-        "Hover Drones patrol the chasm — stomp them from above for an extra lift!",
-        "Pulse Turrets flash orange right before firing plasma orbs.",
-        "Dash Crystals refill your mid-air dash and jump instantly."
-      ]
-    },
+    { "type": "prop.scenery", "x": 5, "y": 15, "propId": "barishal_nouka", "scale": 1.0 },
+    { "type": "prop.scenery", "x": 31, "y": 15, "propId": "barishal_buoy", "scale": 0.9 },
+    { "type": "prop.scenery", "x": 55, "y": 15, "propId": "barishal_palm", "scale": 1.1 },
+    { "type": "prop.drum", "x": 64, "y": 15 },
     { "type": "coin", "x": 13, "y": 12 },
+    { "type": "qblock", "x": 8, "y": 14, "reward": "powerup" },
+    { "type": "qblock", "x": 52, "y": 12, "reward": "1up" },
+    { "type": "pipe", "x": 28, "y": 15, "piranha": true },
+    { "type": "pipe", "x": 60, "y": 15, "warpX": 53, "warpY": 3, "label": "ROOF WARP [↓]" },
+    { "type": "enemy.shell", "x": 47, "y": 15 },
+    { "type": "enemy.flyer", "x": 24, "y": 11 },
     { "type": "coin", "x": 14, "y": 12 },
     { "type": "coin", "x": 15, "y": 12 },
     { "type": "crystal.dash", "x": 19, "y": 12 },
     { "type": "coin", "x": 20, "y": 9 },
     { "type": "coin", "x": 21, "y": 9 },
     { "type": "shard", "x": 22, "y": 9 },
-    { "type": "enemy.drone", "x": 28, "y": 11, "range": 3, "speed": 75 },
+    { "type": "platform.moving", "x": 24, "y": 13, "dx": 4, "dy": 0, "speed": 80 },
     { "type": "coin", "x": 31, "y": 6 },
     { "type": "coin", "x": 32, "y": 6 },
     { "type": "checkpoint", "x": 39, "y": 15 },
@@ -61,12 +66,347 @@
     { "type": "coin", "x": 54, "y": 4 },
     { "type": "shard", "x": 55, "y": 4 },
     { "type": "heart", "x": 58, "y": 15 },
-    { "type": "enemy.turret", "x": 62, "y": 15 },
-    { "type": "enemy.drone", "x": 66, "y": 10, "range": 3, "speed": 88 },
+    { "type": "enemy.jolodoshu", "x": 15, "y": 15 },
+    { "type": "enemy.smuggler", "x": 33, "y": 15 },
+    { "type": "enemy.jolodoshu", "x": 62, "y": 15 },
+    { "type": "enemy.smuggler", "x": 70, "y": 15 },
     { "type": "coin", "x": 71, "y": 8 },
     { "type": "coin", "x": 72, "y": 8 },
     { "type": "shard", "x": 73, "y": 8 },
-    { "type": "enemy.charger", "x": 70, "y": 15 },
-    { "type": "goal", "x": 81, "y": 15 }
+    {
+      "type": "prop.scenery",
+      "x": 5,
+      "y": 15,
+      "propId": "barishal_nouka",
+      "scale": 1.0
+    },
+    {
+      "type": "prop.scenery",
+      "x": 31,
+      "y": 15,
+      "propId": "barishal_buoy",
+      "scale": 0.9
+    },
+    {
+      "type": "prop.scenery",
+      "x": 55,
+      "y": 15,
+      "propId": "barishal_palm",
+      "scale": 1.1
+    },
+    {
+      "type": "prop.drum",
+      "x": 64,
+      "y": 15
+    },
+    {
+      "type": "coin",
+      "x": 13,
+      "y": 12
+    },
+    {
+      "type": "qblock",
+      "x": 8,
+      "y": 14,
+      "reward": "powerup"
+    },
+    {
+      "type": "qblock",
+      "x": 52,
+      "y": 12,
+      "reward": "1up"
+    },
+    {
+      "type": "pipe",
+      "x": 28,
+      "y": 15,
+      "piranha": true
+    },
+    {
+      "type": "pipe",
+      "x": 60,
+      "y": 15,
+      "warpX": 53,
+      "warpY": 3,
+      "label": "ROOF WARP [↓]"
+    },
+    {
+      "type": "enemy.shell",
+      "x": 47,
+      "y": 15
+    },
+    {
+      "type": "coin",
+      "x": 14,
+      "y": 12
+    },
+    {
+      "type": "coin",
+      "x": 15,
+      "y": 12
+    },
+    {
+      "type": "crystal.dash",
+      "x": 19,
+      "y": 12
+    },
+    {
+      "type": "coin",
+      "x": 20,
+      "y": 9
+    },
+    {
+      "type": "coin",
+      "x": 21,
+      "y": 9
+    },
+    {
+      "type": "shard",
+      "x": 22,
+      "y": 9
+    },
+    {
+      "type": "platform.moving",
+      "x": 24,
+      "y": 13,
+      "dx": 4,
+      "dy": 0,
+      "speed": 80
+    },
+    {
+      "type": "coin",
+      "x": 31,
+      "y": 6
+    },
+    {
+      "type": "coin",
+      "x": 32,
+      "y": 6
+    },
+    {
+      "type": "checkpoint",
+      "x": 39,
+      "y": 15
+    },
+    {
+      "type": "crystal.dash",
+      "x": 45,
+      "y": 11
+    },
+    {
+      "type": "crystal.dash",
+      "x": 50,
+      "y": 10
+    },
+    {
+      "type": "coin",
+      "x": 54,
+      "y": 4
+    },
+    {
+      "type": "shard",
+      "x": 55,
+      "y": 4
+    },
+    {
+      "type": "heart",
+      "x": 58,
+      "y": 15
+    },
+    {
+      "type": "enemy.jolodoshu",
+      "x": 15,
+      "y": 15
+    },
+    {
+      "type": "enemy.smuggler",
+      "x": 33,
+      "y": 15
+    },
+    {
+      "type": "enemy.jolodoshu",
+      "x": 62,
+      "y": 15
+    },
+    {
+      "type": "enemy.smuggler",
+      "x": 70,
+      "y": 15
+    },
+    {
+      "type": "coin",
+      "x": 71,
+      "y": 8
+    },
+    {
+      "type": "coin",
+      "x": 72,
+      "y": 8
+    },
+    {
+      "type": "shard",
+      "x": 73,
+      "y": 8
+    },
+    {
+      "type": "prop.scenery",
+      "x": 5,
+      "y": 15,
+      "propId": "barishal_nouka",
+      "scale": 1.0
+    },
+    {
+      "type": "prop.scenery",
+      "x": 31,
+      "y": 15,
+      "propId": "barishal_buoy",
+      "scale": 0.9
+    },
+    {
+      "type": "prop.scenery",
+      "x": 55,
+      "y": 15,
+      "propId": "barishal_palm",
+      "scale": 1.1
+    },
+    {
+      "type": "prop.drum",
+      "x": 64,
+      "y": 15
+    },
+    {
+      "type": "coin",
+      "x": 13,
+      "y": 12
+    },
+    {
+      "type": "coin",
+      "x": 14,
+      "y": 12
+    },
+    {
+      "type": "coin",
+      "x": 15,
+      "y": 12
+    },
+    {
+      "type": "crystal.dash",
+      "x": 19,
+      "y": 12
+    },
+    {
+      "type": "coin",
+      "x": 20,
+      "y": 9
+    },
+    {
+      "type": "coin",
+      "x": 21,
+      "y": 9
+    },
+    {
+      "type": "shard",
+      "x": 22,
+      "y": 9
+    },
+    {
+      "type": "platform.moving",
+      "x": 24,
+      "y": 13,
+      "dx": 4,
+      "dy": 0,
+      "speed": 80
+    },
+    {
+      "type": "coin",
+      "x": 31,
+      "y": 6
+    },
+    {
+      "type": "coin",
+      "x": 32,
+      "y": 6
+    },
+    {
+      "type": "checkpoint",
+      "x": 39,
+      "y": 15
+    },
+    {
+      "type": "crystal.dash",
+      "x": 45,
+      "y": 11
+    },
+    {
+      "type": "crystal.dash",
+      "x": 50,
+      "y": 10
+    },
+    {
+      "type": "coin",
+      "x": 54,
+      "y": 4
+    },
+    {
+      "type": "shard",
+      "x": 55,
+      "y": 4
+    },
+    {
+      "type": "heart",
+      "x": 58,
+      "y": 15
+    },
+    {
+      "type": "enemy.jolodoshu",
+      "x": 15,
+      "y": 15
+    },
+    {
+      "type": "enemy.smuggler",
+      "x": 33,
+      "y": 15
+    },
+    {
+      "type": "enemy.jolodoshu",
+      "x": 62,
+      "y": 15
+    },
+    {
+      "type": "enemy.smuggler",
+      "x": 70,
+      "y": 15
+    },
+    {
+      "type": "coin",
+      "x": 71,
+      "y": 8
+    },
+    {
+      "type": "coin",
+      "x": 72,
+      "y": 8
+    },
+    {
+      "type": "shard",
+      "x": 73,
+      "y": 8
+    },
+    {
+      "type": "npc.handover",
+      "x": 79,
+      "y": 15,
+      "heroId": "sundar",
+      "name": "Sundar",
+      "lines": [
+        "Midnight is closing in, Babu! Give me the Core—I’ll slash through the night swarm!",
+        "মধ্যরাত নেমেছে, বাবু! কোরটা দাও—রাতের বনে আমার শমশের পথ কাটবে!"
+      ]
+    },
+    {
+      "type": "goal",
+      "x": 82,
+      "y": 15
+    }
   ]
 }

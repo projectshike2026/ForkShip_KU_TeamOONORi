@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { HERO_PROFILES, MAP1_STAGES, WEAPON_SPECS, type BilingualLine } from '@/content/storyMap1';
 import { audio } from '@/core/audio';
 import { bus } from '@/core/EventBus';
 import { TEX } from '@/core/textures';
@@ -9,20 +10,28 @@ import { gameState } from '@/systems/GameState';
 import { TouchControls } from '@/ui/TouchControls';
 
 /**
- * Parallel HUD overlay: coins, shards, score, combo, dash status, key,
- * speedrun timer, boss HP bar, mute toggle, tactical hint trigger, and touch UI.
+ * Clean, modern, low-clutter HUD + Bilingual Story Banner (English + বাংলা)
+ * + Boss HP Bar + Touch Controls.
  */
 export class HudScene extends Phaser.Scene {
+  private hpFill!: Phaser.GameObjects.Rectangle;
+  private powerFill!: Phaser.GameObjects.Rectangle;
+  private powerLabel!: Phaser.GameObjects.Text;
+  private formBadge!: Phaser.GameObjects.Text;
   private coinsText!: Phaser.GameObjects.Text;
   private shardsText!: Phaser.GameObjects.Text;
   private scoreText!: Phaser.GameObjects.Text;
-  private comboText!: Phaser.GameObjects.Text;
-  private dashText!: Phaser.GameObjects.Text;
-  private keyText!: Phaser.GameObjects.Text;
   private timerText!: Phaser.GameObjects.Text;
   private livesText!: Phaser.GameObjects.Text;
   private muteBtn!: Phaser.GameObjects.Text;
   private toast!: Phaser.GameObjects.Text;
+
+  private storyContainer!: Phaser.GameObjects.Container;
+  private storyPortrait!: Phaser.GameObjects.Image;
+  private storySpeaker!: Phaser.GameObjects.Text;
+  private storyEn!: Phaser.GameObjects.Text;
+  private storyBn!: Phaser.GameObjects.Text;
+  private storyHideTimer?: Phaser.Time.TimerEvent;
 
   private bossContainer?: Phaser.GameObjects.Container;
   private bossFill?: Phaser.GameObjects.Rectangle;
@@ -39,80 +48,117 @@ export class HudScene extends Phaser.Scene {
   create(data: { levelId?: string }): void {
     this.levelId = data.levelId ?? gameState.currentLevelId;
     const level = getLevel(this.levelId);
+    const stageMeta = MAP1_STAGES[this.levelId];
+    const heroId = level?.heroId ?? stageMeta?.heroId ?? 'morog';
+    const profile = HERO_PROFILES[heroId];
+    const weapon = WEAPON_SPECS[profile.weapon];
 
+    // Top sleek translucent bar
     this.add
-      .rectangle(0, 0, GAME.WIDTH, 50, 0x090f1c, 0.7)
+      .rectangle(0, 0, GAME.WIDTH, 52, 0x090f1c, 0.78)
       .setOrigin(0)
       .setScrollFactor(0)
       .setDepth(DEPTH.hud - 1);
 
-    this.add.image(24, 25, TEX.coin).setScrollFactor(0).setDepth(DEPTH.hud).setScale(0.9);
-    this.coinsText = this.add
-      .text(40, 25, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#ffe9a8' })
+    // Left: Hero Portrait + HP Bar + Special Power [E] Bar
+    const portraitKey = this.textures.exists(`hero-${heroId}`) ? `hero-${heroId}` : TEX.hero;
+    this.add
+      .image(26, 26, portraitKey, 0)
+      .setScale(0.55)
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud);
+
+    this.add
+      .text(50, 12, `${profile.name} · ${weapon.name}`, {
+        fontFamily: GAME.FONT,
+        fontSize: '11.5px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+      })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
-    this.add.image(118, 25, TEX.shard).setScrollFactor(0).setDepth(DEPTH.hud).setScale(0.85);
+    // HP Bar
+    this.add.rectangle(50, 27, 108, 9, 0x1e293b).setOrigin(0, 0.5).setDepth(DEPTH.hud);
+    this.hpFill = this.add
+      .rectangle(51, 27, 106, 7, 0xf43f5e)
+      .setOrigin(0, 0.5)
+      .setDepth(DEPTH.hud + 1);
+
+    // Special [E] Bar
+    this.add.rectangle(166, 27, 84, 9, 0x1e293b).setOrigin(0, 0.5).setDepth(DEPTH.hud);
+    this.powerFill = this.add
+      .rectangle(167, 27, 82, 7, 0x38f3ff)
+      .setOrigin(0, 0.5)
+      .setDepth(DEPTH.hud + 1);
+    this.powerLabel = this.add
+      .text(50, 41, `[E] ${profile.powerName} READY`, {
+        fontFamily: GAME.MONO,
+        fontSize: '10px',
+        color: '#38f3ff',
+      })
+      .setOrigin(0, 0.5)
+      .setDepth(DEPTH.hud);
+
+    this.formBadge = this.add
+      .text(258, 27, '', {
+        fontFamily: GAME.MONO,
+        fontSize: '10px',
+        fontStyle: 'bold',
+        color: '#fde047',
+        backgroundColor: '#1e293b',
+        padding: { x: 5, y: 2 },
+      })
+      .setOrigin(0, 0.5)
+      .setDepth(DEPTH.hud)
+      .setVisible(false);
+
+    // Center: Classic Mario WORLD & TIME Readout
+    const worldName = level?.name ?? (stageMeta?.titleEn ?? '');
+    this.add
+      .text(GAME.WIDTH / 2, 14, `WORLD ${this.levelId}  ·  ${worldName.toUpperCase()}`, {
+        fontFamily: GAME.MONO,
+        fontSize: '14px',
+        fontStyle: 'bold',
+        color: '#fef08a',
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.hud);
+
+    this.timerText = this.add
+      .text(GAME.WIDTH / 2, 34, 'TIME 400', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        color: '#ffffff',
+      })
+      .setOrigin(0.5)
+      .setDepth(DEPTH.hud);
+
+    // Right: Coins, Shards, Score, Lives, Hint, Mute, Pause
+    this.add.image(GAME.WIDTH - 275, 16, TEX.coin).setScale(0.75).setDepth(DEPTH.hud);
+    this.coinsText = this.add
+      .text(GAME.WIDTH - 262, 16, '', { fontFamily: GAME.MONO, fontSize: '12px', color: '#ffe9a8' })
+      .setOrigin(0, 0.5)
+      .setDepth(DEPTH.hud);
+
+    this.add.image(GAME.WIDTH - 202, 16, TEX.shard).setScale(0.75).setDepth(DEPTH.hud);
     this.shardsText = this.add
-      .text(133, 25, '', { fontFamily: GAME.MONO, fontSize: '14px', color: '#67e8f9' })
+      .text(GAME.WIDTH - 190, 16, '', { fontFamily: GAME.MONO, fontSize: '12px', color: '#67e8f9' })
       .setOrigin(0, 0.5)
       .setDepth(DEPTH.hud);
 
     this.scoreText = this.add
-      .text(192, 17, '', { fontFamily: GAME.MONO, fontSize: '13px', color: '#dbe7ff' })
+      .text(GAME.WIDTH - 275, 36, '', { fontFamily: GAME.MONO, fontSize: '11.5px', color: '#dbe7ff' })
       .setOrigin(0, 0.5)
-      .setDepth(DEPTH.hud);
-
-    this.comboText = this.add
-      .text(192, 34, '', { fontFamily: GAME.MONO, fontSize: '11px', color: '#7ef2d0' })
-      .setOrigin(0, 0.5)
-      .setDepth(DEPTH.hud);
-
-    this.add
-      .text(GAME.WIDTH / 2, 16, level?.name ?? '', {
-        fontFamily: GAME.FONT,
-        fontSize: '16px',
-        fontStyle: 'bold',
-        color: '#ffffff',
-      })
-      .setOrigin(0.5, 0.5)
-      .setDepth(DEPTH.hud)
-      .setShadow(0, 2, '#00000088', 3);
-
-    this.timerText = this.add
-      .text(GAME.WIDTH / 2, 35, '00:00.0', {
-        fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: '#9fb4cc',
-      })
-      .setOrigin(0.5, 0.5)
-      .setDepth(DEPTH.hud);
-
-    this.dashText = this.add
-      .text(GAME.WIDTH - 244, 25, '⚡DASH', {
-        fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: '#5eead4',
-      })
-      .setOrigin(0.5)
-      .setDepth(DEPTH.hud);
-
-    this.keyText = this.add
-      .text(GAME.WIDTH - 180, 25, '', {
-        fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: '#ffd166',
-      })
-      .setOrigin(0.5)
       .setDepth(DEPTH.hud);
 
     this.livesText = this.add
-      .text(GAME.WIDTH - 102, 25, '', { fontFamily: GAME.FONT, fontSize: '19px', color: '#ff8ba5' })
+      .text(GAME.WIDTH - 96, 26, '', { fontFamily: GAME.FONT, fontSize: '18px', color: '#ff8ba5' })
       .setOrigin(1, 0.5)
       .setDepth(DEPTH.hud);
 
     const hintBtn = this.add
-      .text(GAME.WIDTH - 74, 25, '?', {
+      .text(GAME.WIDTH - 72, 26, '?', {
         fontFamily: GAME.MONO,
         fontSize: '15px',
         fontStyle: 'bold',
@@ -127,18 +173,14 @@ export class HudScene extends Phaser.Scene {
     });
 
     this.muteBtn = this.add
-      .text(GAME.WIDTH - 48, 25, audio.muted ? '🔇' : '🔊', {
-        fontSize: '15px',
-      })
+      .text(GAME.WIDTH - 46, 26, audio.muted ? '🔇' : '🔊', { fontSize: '15px' })
       .setOrigin(0.5)
       .setDepth(DEPTH.hud)
       .setInteractive({ useHandCursor: true });
-    this.muteBtn.on('pointerdown', () => {
-      audio.toggleMute(this);
-    });
+    this.muteBtn.on('pointerdown', () => audio.toggleMute(this));
 
     this.add
-      .text(GAME.WIDTH - 22, 25, '❚❚', {
+      .text(GAME.WIDTH - 20, 26, '❚❚', {
         fontFamily: GAME.MONO,
         fontSize: '15px',
         color: '#ffffff',
@@ -148,20 +190,22 @@ export class HudScene extends Phaser.Scene {
       .setInteractive({ useHandCursor: true })
       .on('pointerdown', () => this.pauseGame());
 
+    // Toast bar
     this.toast = this.add
-      .text(GAME.WIDTH / 2, GAME.HEIGHT - 74, '', {
+      .text(GAME.WIDTH / 2, 72, '', {
         fontFamily: GAME.FONT,
-        fontSize: '15px',
+        fontSize: '13px',
         color: '#ffffff',
         backgroundColor: '#0b1220dd',
-        padding: { x: 14, y: 8 },
+        padding: { x: 12, y: 6 },
         align: 'center',
-        wordWrap: { width: 640 },
+        wordWrap: { width: 680 },
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.hud)
       .setAlpha(0);
 
+    this.createStoryBanner();
     this.createBossBar();
     this.refreshStats();
 
@@ -170,19 +214,35 @@ export class HudScene extends Phaser.Scene {
       bus.on('shards:changed', () => this.refreshStats()),
       bus.on('score:changed', () => this.refreshStats()),
       bus.on('lives:changed', () => this.refreshStats()),
-      bus.on('key:collected', () => this.refreshStats()),
-      bus.on('combo:changed', ({ combo, multiplier }) => {
-        this.comboText.setText(combo > 1 ? `COMBO ${combo} (${multiplier}x)` : '');
+      bus.on('hp:changed', ({ hp, maxHp }) => {
+        this.hpFill.width = 106 * Phaser.Math.Clamp(hp / Math.max(1, maxHp), 0, 1);
       }),
-      bus.on('dash:changed', ({ ready }) => {
-        this.dashText
-          .setText(ready ? '⚡DASH' : '·DASH')
-          .setColor(ready ? '#5eead4' : '#475569');
+      bus.on('power:changed', ({ readyRatio, ready, label }) => {
+        this.powerFill.width = 82 * readyRatio;
+        this.powerFill.setFillStyle(ready ? 0x38f3ff : 0x64748b);
+        this.powerLabel
+          .setText(ready ? `[E] ${label} READY` : `[E] Charging...`)
+          .setColor(ready ? '#38f3ff' : '#94a3b8');
+      }),
+      bus.on('form:changed', ({ form, starMs }) => {
+        if (starMs > 0) {
+          this.formBadge
+            .setText(`★ ${(starMs / 1000).toFixed(1)}s`)
+            .setColor('#fef08a')
+            .setVisible(true);
+        } else if (form === 'fire') {
+          this.formBadge.setText('FIRE').setColor('#fb923c').setVisible(true);
+        } else if (form === 'super') {
+          this.formBadge.setText('SUPER').setColor('#fca5a5').setVisible(true);
+        } else {
+          this.formBadge.setVisible(false);
+        }
       }),
       bus.on('audio:changed', ({ muted }) => {
         this.muteBtn.setText(muted ? '🔇' : '🔊');
       }),
       bus.on('boss:update', (payload) => this.updateBossBar(payload)),
+      bus.on('story:show', (payload) => this.showStory(payload)),
       bus.on('toast', ({ text }) => {
         if (text) this.showToast(text);
         else this.toast.setAlpha(0);
@@ -191,7 +251,7 @@ export class HudScene extends Phaser.Scene {
         if (aiSource === 'ai' || aiSource === 'fallback') {
           this.showToast(
             aiSource === 'ai'
-              ? '⚡ AI-Crafted Glitch Sector Loaded! Reach the portal.'
+              ? '⚡ AI-Crafted Glitch Sector Loaded!'
               : '⚡ Seeded Glitch Sector (Offline Fallback) Loaded!',
           );
         }
@@ -199,7 +259,7 @@ export class HudScene extends Phaser.Scene {
     );
 
     if (level?.hint) {
-      this.time.delayedCall(380, () => {
+      this.time.delayedCall(350, () => {
         if (this.scene.isActive(SCENES.HUD)) this.showToast(level.hint ?? '');
       });
     }
@@ -219,29 +279,127 @@ export class HudScene extends Phaser.Scene {
   override update(): void {
     const game = this.scene.get(SCENES.GAME) as { elapsedMs?: number } | undefined;
     const ms = game?.elapsedMs ?? 0;
-    const totalSec = ms / 1000;
-    const mins = Math.floor(totalSec / 60);
-    const secs = (totalSec % 60).toFixed(1).padStart(4, '0');
-    this.timerText.setText(`${String(mins).padStart(2, '0')}:${secs}`);
+    const secElapsed = ms / 1000;
+    const marioTimeLeft = Math.max(0, Math.ceil(400 - secElapsed));
+    this.timerText.setText(
+      `TIME ${String(marioTimeLeft).padStart(3, '0')}  ·  ${secElapsed.toFixed(1)}s`,
+    );
   }
 
-  private createBossBar(): void {
-    const barW = 360;
-    const bg = this.add.rectangle(0, 0, barW + 8, 22, 0x090f1c, 0.85).setStrokeStyle(2, 0xff4f94);
-    this.bossFill = this.add
-      .rectangle(-barW / 2, 0, barW, 12, 0xff4f94, 1)
-      .setOrigin(0, 0.5);
-    this.bossLabel = this.add
-      .text(0, -22, 'KERNEL WARDEN', {
+  private createStoryBanner(): void {
+    const w = 780;
+    const h = 88;
+    const bg = this.add
+      .rectangle(0, 0, w, h, 0x090f1c, 0.9)
+      .setStrokeStyle(2, 0x10b981, 0.85);
+
+    this.storyPortrait = this.add.image(-w / 2 + 44, 2, TEX.hero, 0).setScale(0.85);
+    this.storySpeaker = this.add
+      .text(-w / 2 + 88, -28, '', {
         fontFamily: GAME.MONO,
         fontSize: '12px',
         fontStyle: 'bold',
-        color: '#fda4af',
+        color: '#fbbf24',
+      })
+      .setOrigin(0, 0.5);
+
+    this.storyEn = this.add
+      .text(-w / 2 + 88, -8, '', {
+        fontFamily: GAME.FONT,
+        fontSize: '13.5px',
+        color: '#ffffff',
+        wordWrap: { width: w - 115 },
+      })
+      .setOrigin(0, 0.5);
+
+    this.storyBn = this.add
+      .text(-w / 2 + 88, 20, '', {
+        fontFamily: '"Noto Sans Bengali", "Nirmala UI", system-ui, sans-serif',
+        fontSize: '13.5px',
+        color: '#7ef2d0',
+        wordWrap: { width: w - 115 },
+      })
+      .setOrigin(0, 0.5);
+
+    this.storyContainer = this.add
+      .container(GAME.WIDTH / 2, GAME.HEIGHT - 56, [
+        bg,
+        this.storyPortrait,
+        this.storySpeaker,
+        this.storyEn,
+        this.storyBn,
+      ])
+      .setScrollFactor(0)
+      .setDepth(DEPTH.hud + 5)
+      .setAlpha(0)
+      .setVisible(false);
+
+    bg.setInteractive({ useHandCursor: true }).on('pointerdown', () => this.hideStory());
+  }
+
+  private showStory(payload: {
+    lines: BilingualLine[];
+    mode: 'intro' | 'handover' | 'alert';
+    source?: 'ai' | 'fallback';
+  }): void {
+    const line = payload.lines[0];
+    if (!line) return;
+
+    const tex =
+      line.heroId && this.textures.exists(`hero-${line.heroId}`)
+        ? `hero-${line.heroId}`
+        : TEX.hero;
+    this.storyPortrait.setTexture(tex, 0);
+    const badge = payload.source === 'ai' ? '  [✦ AI STORY]' : '';
+    this.storySpeaker.setText(`${line.speaker}${badge}`);
+    this.storyEn.setText(line.en);
+    this.storyBn.setText(line.bn);
+
+    this.storyContainer.setVisible(true);
+    this.tweens.killTweensOf(this.storyContainer);
+    this.tweens.add({
+      targets: this.storyContainer,
+      alpha: 1,
+      duration: 200,
+    });
+
+    this.storyHideTimer?.remove();
+    this.storyHideTimer = this.time.delayedCall(payload.mode === 'handover' ? 2200 : 5200, () => {
+      this.hideStory();
+    });
+  }
+
+  private hideStory(): void {
+    if (!this.scene.isActive(SCENES.HUD)) return;
+    this.tweens.add({
+      targets: this.storyContainer,
+      alpha: 0,
+      duration: 240,
+      onComplete: () => {
+        if (this.scene.isActive(SCENES.HUD)) this.storyContainer.setVisible(false);
+      },
+    });
+  }
+
+  private createBossBar(): void {
+    const barW = 380;
+    const bg = this.add
+      .rectangle(0, 0, barW + 8, 22, 0x090f1c, 0.88)
+      .setStrokeStyle(2, 0xf59e0b);
+    this.bossFill = this.add
+      .rectangle(-barW / 2, 0, barW, 12, 0xe11d48, 1)
+      .setOrigin(0, 0.5);
+    this.bossLabel = this.add
+      .text(0, -20, 'DON KALO-BAZAR', {
+        fontFamily: GAME.MONO,
+        fontSize: '12px',
+        fontStyle: 'bold',
+        color: '#fbbf24',
       })
       .setOrigin(0.5);
 
     this.bossContainer = this.add
-      .container(GAME.WIDTH / 2, GAME.HEIGHT - 30, [bg, this.bossFill, this.bossLabel])
+      .container(GAME.WIDTH / 2, GAME.HEIGHT - 22, [bg, this.bossFill, this.bossLabel])
       .setScrollFactor(0)
       .setDepth(DEPTH.hud)
       .setVisible(false);
@@ -259,13 +417,20 @@ export class HudScene extends Phaser.Scene {
     if (!payload.active) return;
 
     const ratio = Phaser.Math.Clamp(payload.hp / Math.max(1, payload.maxHp), 0, 1);
-    this.bossFill.width = 360 * ratio;
+    this.bossFill.width = 380 * ratio;
     this.bossLabel.setText(`${payload.name} · PHASE ${payload.phase} (${payload.hp}/${payload.maxHp})`);
   }
 
   private refreshStats(): void {
     const cTotal = gameState.levelTotalCoins;
-    this.coinsText.setText(cTotal > 0 ? `${gameState.levelCoins}/${cTotal}` : `${gameState.coins}`);
+    const req = gameState.requiredCoins;
+    const coinStr =
+      req > 0
+        ? `${gameState.levelCoins}/${req}`
+        : cTotal > 0
+          ? `${gameState.levelCoins}/${cTotal}`
+          : `${gameState.coins}`;
+    this.coinsText.setText(coinStr);
 
     const sTotal = gameState.levelTotalShards;
     this.shardsText.setText(sTotal > 0 ? `${gameState.levelShards}/${sTotal}` : `${gameState.levelShards}`);
@@ -275,9 +440,6 @@ export class HudScene extends Phaser.Scene {
     const filled = '♥'.repeat(gameState.lives);
     const empty = '♡'.repeat(Math.max(0, gameState.maxLives - gameState.lives));
     this.livesText.setText(filled + empty);
-
-    const carriedKeys = [...gameState.keys];
-    this.keyText.setText(carriedKeys.length > 0 ? `🔑${carriedKeys[0].toUpperCase()}` : '');
   }
 
   private showToast(text: string): void {

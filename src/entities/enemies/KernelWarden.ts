@@ -13,8 +13,8 @@ import type { GameScene } from '@/scenes/GameScene';
  * and upon defeat unlocks the level exit portal.
  */
 export class KernelWarden extends Enemy {
-  readonly maxHp = 6;
-  hp = 6;
+  override readonly maxHp = 6;
+  override hp = 6;
 
   private dir = -1;
   private invulnUntil = 0;

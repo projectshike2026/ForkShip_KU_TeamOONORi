@@ -3,19 +3,21 @@ import { DEPTH, GAME } from '@/config/game';
 import { input } from '@/systems/InputManager';
 
 /**
- * On-screen touch controls: Left, Right, Drop, Jump, and Dash.
+ * On-screen touch controls: Left, Right, Drop, Dash, Jump, Attack, Special.
  */
 export class TouchControls {
   private objects: Phaser.GameObjects.GameObject[] = [];
 
   constructor(private scene: Phaser.Scene) {
-    scene.input.addPointer(4);
+    scene.input.addPointer(5);
 
-    this.makeButton(68, GAME.HEIGHT - 72, 34, '◀', 'left');
-    this.makeButton(152, GAME.HEIGHT - 72, 34, '▶', 'right');
-    this.makeButton(110, GAME.HEIGHT - 134, 24, '▼', 'down');
-    this.makeButton(GAME.WIDTH - 166, GAME.HEIGHT - 72, 34, '⚡', 'dash');
-    this.makeButton(GAME.WIDTH - 76, GAME.HEIGHT - 92, 42, '⤒', 'jump');
+    this.makeButton(62, GAME.HEIGHT - 70, 32, '◀', 'left');
+    this.makeButton(142, GAME.HEIGHT - 70, 32, '▶', 'right');
+    this.makeButton(102, GAME.HEIGHT - 130, 24, '▼', 'down');
+    this.makeButton(GAME.WIDTH - 220, GAME.HEIGHT - 70, 30, '⚔', 'fire');
+    this.makeButton(GAME.WIDTH - 148, GAME.HEIGHT - 130, 28, '★', 'special');
+    this.makeButton(GAME.WIDTH - 148, GAME.HEIGHT - 68, 30, '⚡', 'dash');
+    this.makeButton(GAME.WIDTH - 68, GAME.HEIGHT - 88, 40, '⤒', 'jump');
   }
 
   private makeButton(
@@ -23,7 +25,7 @@ export class TouchControls {
     y: number,
     radius: number,
     glyph: string,
-    action: 'left' | 'right' | 'jump' | 'dash' | 'down',
+    action: 'left' | 'right' | 'jump' | 'dash' | 'down' | 'fire' | 'special',
   ): void {
     const circle = this.scene.add
       .circle(x, y, radius, 0xffffff, 0.16)
@@ -61,6 +63,8 @@ export class TouchControls {
     input.setTouch('jump', false);
     input.setTouch('dash', false);
     input.setTouch('down', false);
+    input.setTouch('fire', false);
+    input.setTouch('special', false);
     this.objects.forEach((object) => object.destroy());
     this.objects = [];
   }

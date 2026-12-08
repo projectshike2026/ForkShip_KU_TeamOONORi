@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME, SCENES } from '@/config/game';
+import { HERO_PROFILES, MAP1_STAGES } from '@/content/storyMap1';
 import { audio } from '@/core/audio';
 import { bus } from '@/core/EventBus';
 import { getLevel, nextLevel } from '@/levels/worlds';
@@ -8,7 +9,7 @@ import { save } from '@/systems/SaveManager';
 import { Button } from '@/ui/Button';
 import type { RunResult } from '@/types';
 
-/** End-of-level / game-over summary with star rating, par time, and navigation. */
+/** End-of-stage / Relay Handover / Map 1 Climax summary screen. */
 export class ResultScene extends Phaser.Scene {
   private result!: RunResult;
 
@@ -21,30 +22,41 @@ export class ResultScene extends Phaser.Scene {
     audio.applyToScene(this);
     const complete = data.outcome === 'complete';
     const level = getLevel(data.levelId);
+    const stageMeta = MAP1_STAGES[data.levelId];
     const next = nextLevel(data.levelId);
     const best = save.bestFor(data.levelId);
+    const isMap1Finale = complete && data.levelId === '1-6';
 
     this.add
-      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, complete ? 0x0c211a : 0x261219, 0.94)
+      .rectangle(0, 0, GAME.WIDTH, GAME.HEIGHT, complete ? 0x0a1e18 : 0x261219, 0.95)
       .setOrigin(0)
       .setDepth(DEPTH.background);
 
+    const heading = !complete
+      ? 'TIME OVER · GAME OVER'
+      : isMap1Finale
+        ? 'WORLD 1 CLEAR! · VICTORY!'
+        : `WORLD ${data.levelId} COURSE CLEAR!`;
+
     this.add
-      .text(GAME.WIDTH / 2, 74, complete ? 'SECTOR DECODED' : 'SIGNAL LOST', {
+      .text(GAME.WIDTH / 2, 56, heading, {
         fontFamily: GAME.FONT,
-        fontSize: '48px',
+        fontSize: '40px',
         fontStyle: 'bold',
         color: complete ? '#7ef2d0' : '#ffb4b4',
-        stroke: '#0b1220',
+        stroke: '#090f1c',
         strokeThickness: 8,
       })
       .setOrigin(0.5)
       .setDepth(DEPTH.overlay);
 
+    const subName = stageMeta
+      ? `${stageMeta.levelId} ${stageMeta.titleEn} · ${stageMeta.titleBn}`
+      : (level?.name ?? data.levelId);
     this.add
-      .text(GAME.WIDTH / 2, 122, level?.name ?? data.levelId, {
+      .text(GAME.WIDTH / 2, 98, subName, {
         fontFamily: GAME.FONT,
-        fontSize: '20px',
+        fontSize: '18px',
         color: '#eaf3ff',
       })
       .setOrigin(0.5)
@@ -53,11 +65,11 @@ export class ResultScene extends Phaser.Scene {
     if (complete) {
       const starsStr = '★'.repeat(data.stars) + '☆'.repeat(Math.max(0, 3 - data.stars));
       const starDisplay = this.add
-        .text(GAME.WIDTH / 2, 162, starsStr, {
+        .text(GAME.WIDTH / 2, 134, starsStr, {
           fontFamily: GAME.MONO,
-          fontSize: '34px',
+          fontSize: '30px',
           color: '#ffd166',
-          stroke: '#0b1220',
+          stroke: '#090f1c',
           strokeThickness: 5,
         })
         .setOrigin(0.5)
@@ -67,9 +79,58 @@ export class ResultScene extends Phaser.Scene {
       this.tweens.add({
         targets: starDisplay,
         scale: 1,
-        duration: 320,
+        duration: 300,
         ease: 'Back.easeOut',
       });
+    }
+
+    // Show Bilingual Handover / Map 2 Cliffhanger Story Box
+    if (complete && stageMeta?.handoverLines?.[0]) {
+      const line = stageMeta.handoverLines[0];
+      const nextHeroId = stageMeta.nextHeroId ?? (isMap1Finale ? 'zara' : stageMeta.heroId);
+      const nextProfile = HERO_PROFILES[nextHeroId];
+
+      this.add
+        .rectangle(GAME.WIDTH / 2, 204, 720, 74, 0x111b2b, 0.92)
+        .setStrokeStyle(1.5, 0x10b981, 0.7)
+        .setDepth(DEPTH.overlay);
+
+      if (this.textures.exists(`hero-${nextHeroId}`)) {
+        this.add
+          .image(GAME.WIDTH / 2 - 318, 206, `hero-${nextHeroId}`, 0)
+          .setScale(0.76)
+          .setDepth(DEPTH.overlay);
+      }
+
+      this.add
+        .text(GAME.WIDTH / 2 - 270, 182, `${line.speaker}  (Next: ${nextProfile.name})`, {
+          fontFamily: GAME.MONO,
+          fontSize: '11px',
+          fontStyle: 'bold',
+          color: '#fbbf24',
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(DEPTH.overlay);
+
+      this.add
+        .text(GAME.WIDTH / 2 - 270, 200, line.en, {
+          fontFamily: GAME.FONT,
+          fontSize: '12.5px',
+          color: '#ffffff',
+          wordWrap: { width: 610 },
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(DEPTH.overlay);
+
+      this.add
+        .text(GAME.WIDTH / 2 - 270, 222, line.bn, {
+          fontFamily: '"Noto Sans Bengali", "Nirmala UI", system-ui, sans-serif',
+          fontSize: '12.5px',
+          color: '#7ef2d0',
+          wordWrap: { width: 610 },
+        })
+        .setOrigin(0, 0.5)
+        .setDepth(DEPTH.overlay);
     }
 
     const timeSec = (data.elapsedMs / 1000).toFixed(1);
@@ -79,25 +140,20 @@ export class ResultScene extends Phaser.Scene {
     const shardStat =
       data.totalShards > 0 ? `${data.shards} / ${data.totalShards}` : `${data.shards}`;
 
-    const lines = complete
-      ? [
-          `Time         ${timeSec}s  (par ${parSec}s)`,
-          `Coins        ${coinStat}`,
-          `Data Shards  ${shardStat}`,
-          `Score        ${data.score}${data.newBest ? '  [NEW BEST!]' : ''}`,
-          `Lives / Hits ${data.lives} left  ·  ${data.deaths} deaths`,
-        ]
-      : [
-          `Time         ${timeSec}s`,
-          `Coins        ${coinStat}`,
-          `Data Shards  ${shardStat}`,
-          `Score        ${data.score}`,
-        ];
+    const statsY = complete && stageMeta ? 258 : 184;
+    const lines = [
+      `Time ${timeSec}s (par ${parSec}s)   ·   Coins ${coinStat}   ·   Shards ${shardStat}`,
+      `Score ${data.score}${data.newBest ? '  [NEW BEST!]' : ''}   ·   Lives ${data.lives}   ·   Deaths ${data.deaths}`,
+    ];
+    if (complete && best) {
+      const bestSec = best.bestTimeMs !== undefined ? ` · ${(best.bestTimeMs / 1000).toFixed(1)}s` : '';
+      lines.push(`Stage Best: ${best.score} pts · ${best.coins} coins${bestSec}`);
+    }
 
     this.add
-      .text(GAME.WIDTH / 2, complete ? 202 : 178, lines.join('\n'), {
+      .text(GAME.WIDTH / 2, statsY, lines.join('\n'), {
         fontFamily: GAME.MONO,
-        fontSize: '15px',
+        fontSize: '13.5px',
         color: '#dbe7ff',
         align: 'center',
         lineSpacing: 8,
@@ -105,40 +161,31 @@ export class ResultScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.overlay);
 
-    if (complete && best) {
-      const bestSec = best.bestTimeMs !== undefined ? `  ·  ${(best.bestTimeMs / 1000).toFixed(1)}s` : '';
-      this.add
-        .text(
-          GAME.WIDTH / 2,
-          342,
-          `Sector Best: ${best.score} pts  ·  ${best.coins} coins${bestSec}`,
-          {
-            fontFamily: GAME.MONO,
-            fontSize: '12.5px',
-            color: '#9fb4cc',
-          },
-        )
-        .setOrigin(0.5)
-        .setDepth(DEPTH.overlay);
-    }
-
     if (complete && next) {
-      new Button(this, GAME.WIDTH / 2, 404, `Next: ${next.name}`, {
-        width: 280,
-        primary: true,
-        onClick: () => this.startNext(next.id),
-      });
-      new Button(this, GAME.WIDTH / 2, 460, 'Replay sector', {
+      const nextMeta = MAP1_STAGES[next.id];
+      const nextHero = nextMeta ? HERO_PROFILES[nextMeta.heroId].name : '';
+      new Button(
+        this,
+        GAME.WIDTH / 2,
+        398,
+        `Next Stage: ${next.name}${nextHero ? ` (${nextHero})` : ''}`,
+        {
+          width: 360,
+          primary: true,
+          onClick: () => this.startNext(next.id),
+        },
+      );
+      new Button(this, GAME.WIDTH / 2, 456, 'Replay stage', {
         width: 280,
         onClick: () => this.retry(),
       });
     } else {
-      new Button(this, GAME.WIDTH / 2, 404, complete ? 'Sector select' : 'Try again', {
+      new Button(this, GAME.WIDTH / 2, 398, complete ? 'Map 1 Stage Select' : 'Try again', {
         width: 280,
         primary: !complete,
         onClick: () => (complete ? this.toSelect() : this.retry()),
       });
-      new Button(this, GAME.WIDTH / 2, 460, 'Sector select', {
+      new Button(this, GAME.WIDTH / 2, 456, 'Stage select', {
         width: 280,
         onClick: () => this.toSelect(),
       });
@@ -149,8 +196,8 @@ export class ResultScene extends Phaser.Scene {
         GAME.WIDTH / 2,
         GAME.HEIGHT - 20,
         complete && next
-          ? 'ENTER  next sector      R  replay      ESC  sector select'
-          : 'ENTER / ESC  sector select      R  retry',
+          ? 'ENTER  next stage      R  replay      ESC  stage select'
+          : 'ENTER / ESC  stage select      R  retry',
         { fontFamily: GAME.MONO, fontSize: '12px', color: '#c9d6e8' },
       )
       .setOrigin(0.5)

@@ -1,8 +1,6 @@
 /**
- * One global input abstraction: keyboard + touch behind unified intents.
- *
- * Supports left, right, down (one-way platform drop-through), variable jump,
- * and directional dash.
+ * Unified input abstraction: movement, jump, dash, drop-through, primary fire/slash,
+ * and special superpower [E], supporting keyboard, mouse, and touch.
  */
 
 const LEFT_KEYS = ['ArrowLeft', 'KeyA'];
@@ -10,6 +8,8 @@ const RIGHT_KEYS = ['ArrowRight', 'KeyD'];
 const DOWN_KEYS = ['ArrowDown', 'KeyS'];
 const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
 const DASH_KEYS = ['ShiftLeft', 'ShiftRight', 'KeyX', 'KeyJ'];
+const FIRE_KEYS = ['KeyF'];
+const SPECIAL_KEYS = ['KeyE'];
 
 const CAPTURED = new Set([
   ...LEFT_KEYS,
@@ -17,6 +17,8 @@ const CAPTURED = new Set([
   ...DOWN_KEYS,
   ...JUMP_KEYS,
   ...DASH_KEYS,
+  ...FIRE_KEYS,
+  ...SPECIAL_KEYS,
 ]);
 
 class InputManager {
@@ -24,7 +26,18 @@ class InputManager {
   private jumpQueued = false;
   private dashQueued = false;
   private downQueued = false;
-  private touch = { left: false, right: false, jump: false, dash: false, down: false };
+  private fireQueued = false;
+  private specialQueued = false;
+  private mouseFireHeld = false;
+  private touch = {
+    left: false,
+    right: false,
+    jump: false,
+    dash: false,
+    down: false,
+    fire: false,
+    special: false,
+  };
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -41,6 +54,8 @@ class InputManager {
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
       if (DASH_KEYS.includes(event.code)) this.dashQueued = true;
       if (DOWN_KEYS.includes(event.code)) this.downQueued = true;
+      if (FIRE_KEYS.includes(event.code)) this.fireQueued = true;
+      if (SPECIAL_KEYS.includes(event.code)) this.specialQueued = true;
     }
   };
 
@@ -53,11 +68,14 @@ class InputManager {
 
   private onBlur = (): void => {
     this.held.clear();
+    this.mouseFireHeld = false;
     this.touch.left = false;
     this.touch.right = false;
     this.touch.jump = false;
     this.touch.dash = false;
     this.touch.down = false;
+    this.touch.fire = false;
+    this.touch.special = false;
   };
 
   get left(): boolean {
@@ -72,9 +90,12 @@ class InputManager {
     return this.touch.down || DOWN_KEYS.some((k) => this.held.has(k));
   }
 
-  /** True while a jump button is held — used for variable jump height. */
   get jumpHeld(): boolean {
     return this.touch.jump || JUMP_KEYS.some((k) => this.held.has(k));
+  }
+
+  get fireHeld(): boolean {
+    return this.mouseFireHeld || this.touch.fire || FIRE_KEYS.some((k) => this.held.has(k));
   }
 
   consumeJump(): boolean {
@@ -95,19 +116,48 @@ class InputManager {
     return true;
   }
 
-  /** Called by on-screen touch buttons. */
-  setTouch(action: 'left' | 'right' | 'jump' | 'dash' | 'down', down: boolean): void {
+  consumeFire(): boolean {
+    if (this.fireQueued) {
+      this.fireQueued = false;
+      return true;
+    }
+    return this.fireHeld;
+  }
+
+  consumeSpecial(): boolean {
+    if (!this.specialQueued) return false;
+    this.specialQueued = false;
+    return true;
+  }
+
+  setMouseFire(down: boolean): void {
+    this.mouseFireHeld = down;
+    if (down) this.fireQueued = true;
+  }
+
+  triggerSpecial(): void {
+    this.specialQueued = true;
+  }
+
+  setTouch(
+    action: 'left' | 'right' | 'jump' | 'dash' | 'down' | 'fire' | 'special',
+    down: boolean,
+  ): void {
     this.touch[action] = down;
     if (action === 'jump' && down) this.jumpQueued = true;
     if (action === 'dash' && down) this.dashQueued = true;
     if (action === 'down' && down) this.downQueued = true;
+    if (action === 'fire' && down) this.fireQueued = true;
+    if (action === 'special' && down) this.specialQueued = true;
   }
 
-  /** Drop transient state between levels so a held key does not leak. */
   clearTransient(): void {
     this.jumpQueued = false;
     this.dashQueued = false;
     this.downQueued = false;
+    this.fireQueued = false;
+    this.specialQueued = false;
+    this.mouseFireHeld = false;
   }
 
   destroy(): void {

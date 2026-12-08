@@ -1,18 +1,25 @@
 {
   "id": "1-1",
   "world": 1,
-  "name": "Signal Awakening",
+  "name": "Morning Trail",
   "theme": "meadow",
-  "parTimeSec": 42,
-  "playerStart": { "x": 2, "y": 13 },
+  "heroId": "morog",
+  "requiredCoins": 12,
+  "parTimeSec": 48,
+  "playerStart": {
+    "x": 2,
+    "y": 13
+  },
   "legend": {
     "#": "solid",
     "=": "oneway",
     "^": "spike",
     "S": "spring",
-    "B": "crumble"
+    "B": "crumble",
+    "?": "qblock",
+    "K": "brick"
   },
-  "hint": "A/D or Arrows to run, SPACE to jump (twice in mid-air!), SHIFT or X to Dash!",
+  "hint": "Commander Morog: Bump [?] Blocks for Power-Ups & Fireballs, kick Shells, press [E] for Feather Volley!",
   "map": [
     "........................................................................",
     "........................................................................",
@@ -24,8 +31,8 @@
     "..........................................====..........................",
     "........................................................................",
     "............................=====.......................................",
-    "........................................................====............",
-    "..................=====.................................................",
+    "......................................?.................====............",
+    "........?K?K?.....=====.................................................",
     "................................................S.......................",
     "...............................................###..............##......",
     "...........^^....................^^............###.....^^.......##......",
@@ -33,21 +40,23 @@
     "###################....####################..######..###################"
   ],
   "objects": [
-    {
-      "type": "npc.oracle",
-      "x": 5,
-      "y": 14,
-      "name": "Byte",
-      "lines": [
-        "Welcome back to Decodify! The network is corrupting.",
-        "Tap SPACE twice for a double jump, and press SHIFT or X to Dash!",
-        "Seek out the 3 glowing cyan Data Shards hidden in every sector."
-      ]
-    },
+    { "type": "prop.scenery", "x": 4, "y": 14, "propId": "barishal_palm", "scale": 1.1 },
+    { "type": "prop.scenery", "x": 14, "y": 14, "propId": "dhaka_tong", "scale": 0.9 },
+    { "type": "prop.scenery", "x": 49, "y": 14, "propId": "barishal_palm", "scale": 1.05 },
+    { "type": "prop.drum", "x": 17, "y": 14 },
+    { "type": "coin", "x": 7, "y": 14 },
     { "type": "coin", "x": 8, "y": 14 },
     { "type": "coin", "x": 9, "y": 14 },
     { "type": "coin", "x": 11, "y": 12 },
     { "type": "coin", "x": 12, "y": 12 },
+    { "type": "qblock", "x": 10, "y": 11, "reward": "powerup" },
+    { "type": "qblock", "x": 20, "y": 12, "reward": "1up", "hidden": true },
+    { "type": "qblock", "x": 38, "y": 10, "reward": "1up" },
+    { "type": "qblock", "x": 30, "y": 5, "reward": "star" },
+    { "type": "pipe", "x": 24, "y": 14, "warpX": 43, "warpY": 5, "label": "SKY WARP [↓]" },
+    { "type": "pipe", "x": 54, "y": 14, "piranha": true },
+    { "type": "enemy.shell", "x": 33, "y": 14 },
+    { "type": "enemy.flyer", "x": 45, "y": 12 },
     { "type": "coin", "x": 19, "y": 10 },
     { "type": "coin", "x": 20, "y": 10 },
     { "type": "coin", "x": 21, "y": 10 },
@@ -68,9 +77,393 @@
     { "type": "coin", "x": 58, "y": 9 },
     { "type": "shard", "x": 59, "y": 9 },
     { "type": "coin", "x": 62, "y": 14 },
-    { "type": "enemy.walker", "x": 15, "y": 14 },
-    { "type": "enemy.walker", "x": 28, "y": 14 },
-    { "type": "enemy.walker", "x": 60, "y": 14 },
-    { "type": "goal", "x": 68, "y": 14 }
+    { "type": "enemy.enforcer", "x": 15, "y": 14 },
+    { "type": "enemy.enforcer", "x": 28, "y": 14 },
+    { "type": "enemy.enforcer", "x": 60, "y": 14 },
+    {
+      "type": "prop.scenery",
+      "x": 4,
+      "y": 14,
+      "propId": "barishal_palm",
+      "scale": 1.1
+    },
+    {
+      "type": "prop.scenery",
+      "x": 14,
+      "y": 14,
+      "propId": "dhaka_tong",
+      "scale": 0.9
+    },
+    {
+      "type": "prop.scenery",
+      "x": 49,
+      "y": 14,
+      "propId": "barishal_palm",
+      "scale": 1.05
+    },
+    {
+      "type": "prop.drum",
+      "x": 17,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 7,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 8,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 9,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 11,
+      "y": 12
+    },
+    {
+      "type": "coin",
+      "x": 12,
+      "y": 12
+    },
+    {
+      "type": "qblock",
+      "x": 10,
+      "y": 11,
+      "reward": "powerup"
+    },
+    {
+      "type": "qblock",
+      "x": 38,
+      "y": 10,
+      "reward": "1up"
+    },
+    {
+      "type": "qblock",
+      "x": 30,
+      "y": 5,
+      "reward": "star"
+    },
+    {
+      "type": "pipe",
+      "x": 24,
+      "y": 14,
+      "warpX": 43,
+      "warpY": 5,
+      "label": "SKY WARP [↓]"
+    },
+    {
+      "type": "pipe",
+      "x": 54,
+      "y": 14,
+      "piranha": true
+    },
+    {
+      "type": "enemy.shell",
+      "x": 33,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 19,
+      "y": 10
+    },
+    {
+      "type": "coin",
+      "x": 20,
+      "y": 10
+    },
+    {
+      "type": "coin",
+      "x": 21,
+      "y": 10
+    },
+    {
+      "type": "shard",
+      "x": 20,
+      "y": 9
+    },
+    {
+      "type": "coin",
+      "x": 25,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 26,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 29,
+      "y": 8
+    },
+    {
+      "type": "coin",
+      "x": 30,
+      "y": 8
+    },
+    {
+      "type": "coin",
+      "x": 31,
+      "y": 8
+    },
+    {
+      "type": "checkpoint",
+      "x": 36,
+      "y": 14
+    },
+    {
+      "type": "crystal.dash",
+      "x": 40,
+      "y": 11
+    },
+    {
+      "type": "coin",
+      "x": 43,
+      "y": 6
+    },
+    {
+      "type": "coin",
+      "x": 44,
+      "y": 6
+    },
+    {
+      "type": "shard",
+      "x": 45,
+      "y": 6
+    },
+    {
+      "type": "coin",
+      "x": 51,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 52,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 57,
+      "y": 9
+    },
+    {
+      "type": "coin",
+      "x": 58,
+      "y": 9
+    },
+    {
+      "type": "shard",
+      "x": 59,
+      "y": 9
+    },
+    {
+      "type": "coin",
+      "x": 62,
+      "y": 14
+    },
+    {
+      "type": "enemy.enforcer",
+      "x": 15,
+      "y": 14
+    },
+    {
+      "type": "enemy.enforcer",
+      "x": 28,
+      "y": 14
+    },
+    {
+      "type": "enemy.enforcer",
+      "x": 60,
+      "y": 14
+    },
+    {
+      "type": "prop.scenery",
+      "x": 4,
+      "y": 14,
+      "propId": "barishal_palm",
+      "scale": 1.1
+    },
+    {
+      "type": "prop.scenery",
+      "x": 14,
+      "y": 14,
+      "propId": "dhaka_tong",
+      "scale": 0.9
+    },
+    {
+      "type": "prop.scenery",
+      "x": 49,
+      "y": 14,
+      "propId": "barishal_palm",
+      "scale": 1.05
+    },
+    {
+      "type": "prop.drum",
+      "x": 17,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 7,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 8,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 9,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 11,
+      "y": 12
+    },
+    {
+      "type": "coin",
+      "x": 12,
+      "y": 12
+    },
+    {
+      "type": "coin",
+      "x": 19,
+      "y": 10
+    },
+    {
+      "type": "coin",
+      "x": 20,
+      "y": 10
+    },
+    {
+      "type": "coin",
+      "x": 21,
+      "y": 10
+    },
+    {
+      "type": "shard",
+      "x": 20,
+      "y": 9
+    },
+    {
+      "type": "coin",
+      "x": 25,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 26,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 29,
+      "y": 8
+    },
+    {
+      "type": "coin",
+      "x": 30,
+      "y": 8
+    },
+    {
+      "type": "coin",
+      "x": 31,
+      "y": 8
+    },
+    {
+      "type": "checkpoint",
+      "x": 36,
+      "y": 14
+    },
+    {
+      "type": "crystal.dash",
+      "x": 40,
+      "y": 11
+    },
+    {
+      "type": "coin",
+      "x": 43,
+      "y": 6
+    },
+    {
+      "type": "coin",
+      "x": 44,
+      "y": 6
+    },
+    {
+      "type": "shard",
+      "x": 45,
+      "y": 6
+    },
+    {
+      "type": "coin",
+      "x": 51,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 52,
+      "y": 14
+    },
+    {
+      "type": "coin",
+      "x": 57,
+      "y": 9
+    },
+    {
+      "type": "coin",
+      "x": 58,
+      "y": 9
+    },
+    {
+      "type": "shard",
+      "x": 59,
+      "y": 9
+    },
+    {
+      "type": "coin",
+      "x": 62,
+      "y": 14
+    },
+    {
+      "type": "enemy.enforcer",
+      "x": 15,
+      "y": 14
+    },
+    {
+      "type": "enemy.enforcer",
+      "x": 28,
+      "y": 14
+    },
+    {
+      "type": "enemy.enforcer",
+      "x": 60,
+      "y": 14
+    },
+    {
+      "type": "npc.handover",
+      "x": 66,
+      "y": 14,
+      "heroId": "raja",
+      "name": "Raja",
+      "lines": [
+        "Morog! Bring the Core and 12 toll coins—the highway is waiting!",
+        "মোরগ! কোর আর ১২টা কয়েন নিয়ে আসো—হাইওয়ে খোলা!"
+      ]
+    },
+    {
+      "type": "goal",
+      "x": 69,
+      "y": 14
+    }
   ]
 }

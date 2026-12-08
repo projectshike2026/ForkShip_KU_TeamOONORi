@@ -1,14 +1,14 @@
 import Phaser from 'phaser';
 import { GAME, SCENES } from '@/config/game';
-import { resolveTheme } from '@/config/theme';
+import { HERO_PROFILES, MAP1_STAGES } from '@/content/storyMap1';
 import { audio } from '@/core/audio';
-import { createBackground } from '@/core/background';
+import { EnvironmentController } from '@/core/environment';
 import {
   generateBonusSectorLevel,
   isOfflineSimulated,
   setOfflineSimulated,
 } from '@/ai/service';
-import { registerLevel, WORLDS, type World } from '@/levels/worlds';
+import { registerLevel, WORLDS } from '@/levels/worlds';
 import { gameState } from '@/systems/GameState';
 import { save } from '@/systems/SaveManager';
 import type { LevelDef, ThemeName } from '@/types';
@@ -20,11 +20,11 @@ interface Card {
   locked: boolean;
 }
 
-const AI_THEMES: ThemeName[] = ['night', 'cave', 'dusk', 'meadow'];
+const AI_THEMES: ThemeName[] = ['meadow', 'dusk', 'night', 'cave'];
 
 /**
- * Multi-world Level Select with star ratings, judge `U` unlock-all shortcut,
- * and an interactive AI / Seeded Glitch Sector generator.
+ * Clean Map 1 Relay Stage Select (3x2 grid for the 6 Story States)
+ * + AI Glitch Sector generator [G] + Judge [U] unlock-all shortcut.
  */
 export class LevelSelectScene extends Phaser.Scene {
   private cards: Card[] = [];
@@ -45,50 +45,49 @@ export class LevelSelectScene extends Phaser.Scene {
     audio.applyToScene(this);
     audio.playMusic(this, 'music');
 
-    const theme = resolveTheme('dusk');
-    createBackground(this, theme, GAME.WIDTH);
+    new EnvironmentController(this, 'day', 'clear', GAME.WIDTH);
 
     this.add
-      .text(GAME.WIDTH / 2, 36, 'Choose a Sector', {
+      .text(GAME.WIDTH / 2, 30, 'WORLD 1  ·  SUPER MARIO STAGE SELECT', {
         fontFamily: GAME.FONT,
-        fontSize: '34px',
+        fontSize: '26px',
         fontStyle: 'bold',
         color: '#ffffff',
-        stroke: '#0b1220',
-        strokeThickness: 8,
+        stroke: '#090f1c',
+        strokeThickness: 7,
       })
       .setOrigin(0.5);
 
-    const totalPossible = WORLDS.reduce((acc, w) => acc + w.levels.length * 3, 0);
+    const levels = WORLDS[0]?.levels ?? [];
+    const totalPossible = levels.length * 3;
     this.add
-      .text(GAME.WIDTH - 24, 36, `★ ${save.totalStars()} / ${totalPossible}`, {
+      .text(GAME.WIDTH - 20, 30, `★ ${save.totalStars()} / ${totalPossible}`, {
         fontFamily: GAME.MONO,
-        fontSize: '15px',
-        color: '#ffd166',
+        fontSize: '14px',
+        color: '#fef08a',
+        stroke: '#090f1c',
+        strokeThickness: 4,
       })
       .setOrigin(1, 0.5);
 
     this.add
-      .text(GAME.WIDTH / 2, 68, 'Clear a stage to unlock the next · Collect 3 Data Shards & beat Par Time for 3★', {
-        fontFamily: GAME.FONT,
-        fontSize: '13px',
-        color: '#e6f0ff',
-      })
+      .text(
+        GAME.WIDTH / 2,
+        58,
+        'Overworld -> Sky Hills -> Sunset -> Starlight -> Underground -> Boss Castle  ·  Reach each Flagpole!',
+        {
+          fontFamily: GAME.FONT,
+          fontSize: '12.5px',
+          fontStyle: 'bold',
+          color: '#ffffff',
+          stroke: '#090f1c',
+          strokeThickness: 3,
+        },
+      )
       .setOrigin(0.5);
 
-    WORLDS.forEach((world, worldIndex) => {
-      const headerY = 104 + worldIndex * 150;
-      this.add
-        .text(GAME.WIDTH / 2, headerY, world.name, {
-          fontFamily: GAME.MONO,
-          fontSize: '13px',
-          color: '#ffe9a8',
-        })
-        .setOrigin(0.5);
-
-      world.levels.forEach((level, localIndex) => {
-        this.createCard(world, level, localIndex, headerY + 68);
-      });
+    levels.forEach((level, idx) => {
+      this.createCard(level, idx);
     });
 
     this.createAiPanel();
@@ -96,9 +95,9 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add
       .text(
         GAME.WIDTH / 2,
-        GAME.HEIGHT - 20,
+        GAME.HEIGHT - 16,
         '← → ↑ ↓ select   ·   ENTER play   ·   1-6 quick play   ·   G AI sector   ·   U unlock all   ·   ESC back',
-        { fontFamily: GAME.MONO, fontSize: '11.5px', color: '#dbe7ff' },
+        { fontFamily: GAME.MONO, fontSize: '11px', color: '#dbe7ff' },
       )
       .setOrigin(0.5);
 
@@ -114,7 +113,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-O', () => this.toggleOfflineSim());
     this.input.keyboard?.on('keydown-M', () => audio.toggleMute(this));
 
-    // Mandatory Judge Shortcut: U unlocks all campaign levels immediately
+    // Mandatory Judge Shortcut: U unlocks all stages immediately
     this.input.keyboard?.on('keydown-U', () => {
       save.unlockAll(WORLDS.flatMap((w) => w.levels.map((l) => l.id)));
       audio.playSfx(this, 'unlock');
@@ -133,23 +132,45 @@ export class LevelSelectScene extends Phaser.Scene {
     });
   }
 
-  private createCard(world: World, level: LevelDef, localIndex: number, y: number): void {
+  private createCard(level: LevelDef, index: number): void {
     const unlocked = save.isUnlocked(level.id);
-    const width = 248;
-    const height = 112;
-    const gap = 24;
-    const cols = world.levels.length;
-    const total = cols * width + (cols - 1) * gap;
-    const x = GAME.WIDTH / 2 - total / 2 + width / 2 + localIndex * (width + gap);
+    const col = index % 3;
+    const row = Math.floor(index / 3);
 
-    const frame = this.add.rectangle(0, 0, width, height, 0x131d2b, 0.92).setOrigin(0.5);
+    const width = 266;
+    const height = 142;
+    const gapX = 24;
+    const gapY = 18;
+    const totalW = 3 * width + 2 * gapX;
+    const x = GAME.WIDTH / 2 - totalW / 2 + width / 2 + col * (width + gapX);
+    const y = 158 + row * (height + gapY);
+
+    const frame = this.add.rectangle(0, 0, width, height, 0x101827, 0.92).setOrigin(0.5);
     frame.setStrokeStyle(2, 0xffffff, 0.2);
 
-    const idLabel = this.add
-      .text(-width / 2 + 12, -height / 2 + 10, level.bossLevel ? `${level.id} · BOSS` : level.id, {
+    const stageMeta = MAP1_STAGES[level.id];
+    const heroId = level.heroId ?? stageMeta?.heroId ?? 'morog';
+    const profile = HERO_PROFILES[heroId];
+
+    const portrait = this.add
+      .image(-width / 2 + 34, -6, `hero-${heroId}`, 0)
+      .setScale(0.75)
+      .setAlpha(unlocked ? 1 : 0.4);
+
+    const worldTags: Record<string, string> = {
+      '1-1': 'OVERWORLD',
+      '1-2': 'SKY HILLS',
+      '1-3': 'SUNSET',
+      '1-4': 'STARLIGHT',
+      '1-5': 'UNDERGROUND',
+      '1-6': 'BOSS CASTLE',
+    };
+
+    const idText = this.add
+      .text(-width / 2 + 12, -height / 2 + 10, `WORLD ${level.id}  ·  ${worldTags[level.id] ?? 'BONUS'}`, {
         fontFamily: GAME.MONO,
-        fontSize: '12px',
-        color: level.bossLevel ? '#ff8ba5' : '#9fb4cc',
+        fontSize: '10.5px',
+        color: level.bossLevel ? '#fb7185' : '#fde047',
       })
       .setOrigin(0, 0);
 
@@ -159,42 +180,57 @@ export class LevelSelectScene extends Phaser.Scene {
     const stars = this.add
       .text(width / 2 - 12, -height / 2 + 10, best ? starText : '☆☆☆', {
         fontFamily: GAME.MONO,
-        fontSize: '13px',
+        fontSize: '12.5px',
         color: starsCount > 0 ? '#ffd166' : '#475569',
       })
       .setOrigin(1, 0);
 
-    const name = this.add
-      .text(0, -10, level.name, {
+    const title = this.add
+      .text(-width / 2 + 66, -24, stageMeta ? `${stageMeta.titleEn}\n${stageMeta.titleBn}` : level.name, {
         fontFamily: GAME.FONT,
-        fontSize: '19px',
+        fontSize: '15px',
         fontStyle: 'bold',
         color: unlocked ? '#ffffff' : '#7d8ea6',
-        align: 'center',
-        wordWrap: { width: width - 24 },
+        lineSpacing: 2,
       })
-      .setOrigin(0.5);
+      .setOrigin(0, 0);
+
+    const heroTag = this.add
+      .text(-width / 2 + 66, 22, `Hero: ${profile.name}`, {
+        fontFamily: GAME.MONO,
+        fontSize: '10.5px',
+        color: '#fbbf24',
+      })
+      .setOrigin(0, 0);
 
     const timeSec = best?.bestTimeMs !== undefined ? `${(best.bestTimeMs / 1000).toFixed(1)}s` : '--';
     const stats = this.add
-      .text(0, 20, best ? `${best.score} pts  ·  ${best.coins} coins  ·  ${timeSec}` : 'Not cleared yet', {
-        fontFamily: GAME.MONO,
-        fontSize: '11px',
-        color: '#b9c9dd',
-        align: 'center',
-      })
+      .text(
+        0,
+        height / 2 - 18,
+        unlocked
+          ? best
+            ? `PLAY  ·  ${best.score} pts (${timeSec})`
+            : 'PLAY STAGE'
+          : 'LOCKED (Clear previous)',
+        {
+          fontFamily: GAME.MONO,
+          fontSize: '11px',
+          fontStyle: 'bold',
+          color: unlocked ? '#7ef2d0' : '#c98a8a',
+        },
+      )
       .setOrigin(0.5);
 
-    const badge = this.add
-      .text(0, height / 2 - 18, unlocked ? 'PLAY' : 'LOCKED', {
-        fontFamily: GAME.FONT,
-        fontSize: '13px',
-        fontStyle: 'bold',
-        color: unlocked ? '#7ef2d0' : '#c98a8a',
-      })
-      .setOrigin(0.5);
-
-    const container = this.add.container(x, y, [frame, idLabel, stars, name, stats, badge]);
+    const container = this.add.container(x, y, [
+      frame,
+      portrait,
+      idText,
+      stars,
+      title,
+      heroTag,
+      stats,
+    ]);
     container.setSize(width, height);
     container.setInteractive({ useHandCursor: true });
 
@@ -209,15 +245,15 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private createAiPanel(): void {
-    const y = 456;
-    const panel = this.add
-      .rectangle(GAME.WIDTH / 2, y, 792, 74, 0x0e1929, 0.94)
-      .setStrokeStyle(2, 0x38bdf8, 0.45);
+    const y = 460;
+    this.add
+      .rectangle(GAME.WIDTH / 2, y, 846, 66, 0x0b1322, 0.94)
+      .setStrokeStyle(2, 0x10b981, 0.55);
 
     this.add
-      .text(GAME.WIDTH / 2 - 376, y - 16, 'AI GLITCH SECTOR (BONUS MODE)', {
+      .text(GAME.WIDTH / 2 - 404, y - 13, 'AI BONUS SECTOR GENERATOR', {
         fontFamily: GAME.MONO,
-        fontSize: '13px',
+        fontSize: '12.5px',
         fontStyle: 'bold',
         color: '#7ef2d0',
       })
@@ -225,9 +261,9 @@ export class LevelSelectScene extends Phaser.Scene {
 
     this.add
       .text(
-        GAME.WIDTH / 2 - 376,
+        GAME.WIDTH / 2 - 404,
         y + 12,
-        'Generates a validated custom stage via /llm/v1 (or seeded fallback offline).',
+        'Play an AI-crafted bonus map (or deterministic offline fallback when disconnected).',
         {
           fontFamily: GAME.FONT,
           fontSize: '12px',
@@ -236,15 +272,14 @@ export class LevelSelectScene extends Phaser.Scene {
       )
       .setOrigin(0, 0.5);
 
-    // Theme cycle pill
     const themeBtn = this.add
-      .rectangle(GAME.WIDTH / 2 + 95, y - 14, 128, 26, 0x1e293b)
+      .rectangle(GAME.WIDTH / 2 + 125, y - 14, 126, 24, 0x1e293b)
       .setStrokeStyle(1, 0x64748b)
       .setInteractive({ useHandCursor: true });
     this.aiThemeText = this.add
-      .text(GAME.WIDTH / 2 + 95, y - 14, `Theme: ${AI_THEMES[this.aiThemeIndex]}`, {
+      .text(GAME.WIDTH / 2 + 125, y - 14, `Theme: ${AI_THEMES[this.aiThemeIndex]}`, {
         fontFamily: GAME.MONO,
-        fontSize: '11px',
+        fontSize: '10.5px',
         color: '#e2e8f0',
       })
       .setOrigin(0.5);
@@ -253,40 +288,36 @@ export class LevelSelectScene extends Phaser.Scene {
       this.aiThemeText.setText(`Theme: ${AI_THEMES[this.aiThemeIndex]}`);
     });
 
-    // Offline simulation toggle pill (for testing offline resilience on demand)
     const simBtn = this.add
-      .rectangle(GAME.WIDTH / 2 + 95, y + 16, 128, 24, 0x1e293b)
+      .rectangle(GAME.WIDTH / 2 + 125, y + 14, 126, 22, 0x1e293b)
       .setStrokeStyle(1, 0x64748b)
       .setInteractive({ useHandCursor: true });
     this.aiSimText = this.add
-      .text(GAME.WIDTH / 2 + 95, y + 16, '', {
+      .text(GAME.WIDTH / 2 + 125, y + 14, '', {
         fontFamily: GAME.MONO,
-        fontSize: '10.5px',
+        fontSize: '10px',
         color: '#ffd166',
       })
       .setOrigin(0.5);
     this.refreshOfflineSimLabel();
     simBtn.on('pointerdown', () => this.toggleOfflineSim());
 
-    // Generate & Play button
     const genBtn = this.add
-      .rectangle(GAME.WIDTH / 2 + 278, y, 198, 46, 0x0f766e)
-      .setStrokeStyle(2, 0x5eead4, 0.7)
+      .rectangle(GAME.WIDTH / 2 + 305, y, 200, 42, 0x059669)
+      .setStrokeStyle(2, 0x34d399, 0.75)
       .setInteractive({ useHandCursor: true });
     this.aiButtonText = this.add
-      .text(GAME.WIDTH / 2 + 278, y, '⚡ GENERATE & PLAY [G]', {
+      .text(GAME.WIDTH / 2 + 305, y, '⚡ GENERATE SECTOR [G]', {
         fontFamily: GAME.FONT,
-        fontSize: '14px',
+        fontSize: '13.5px',
         fontStyle: 'bold',
         color: '#ffffff',
       })
       .setOrigin(0.5);
 
-    genBtn.on('pointerover', () => genBtn.setFillStyle(0x115e59));
-    genBtn.on('pointerout', () => genBtn.setFillStyle(0x0f766e));
+    genBtn.on('pointerover', () => genBtn.setFillStyle(0x047857));
+    genBtn.on('pointerout', () => genBtn.setFillStyle(0x059669));
     genBtn.on('pointerdown', () => void this.launchAiSector());
-
-    void panel;
   }
 
   private refreshOfflineSimLabel(): void {
@@ -322,8 +353,8 @@ export class LevelSelectScene extends Phaser.Scene {
     this.selected = (index + this.cards.length) % this.cards.length;
     this.cards.forEach((card, i) => {
       const active = i === this.selected;
-      card.frame.setStrokeStyle(active ? 3 : 2, active ? 0xffd166 : 0xffffff, active ? 0.95 : 0.2);
-      card.frame.setFillStyle(active ? 0x1e2c42 : 0x131d2b, 0.94);
+      card.frame.setStrokeStyle(active ? 3 : 2, active ? 0xfbbf24 : 0xffffff, active ? 0.95 : 0.2);
+      card.frame.setFillStyle(active ? 0x19283e : 0x101827, 0.95);
     });
   }
 

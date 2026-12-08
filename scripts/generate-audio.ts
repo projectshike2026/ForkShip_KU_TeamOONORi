@@ -1,8 +1,6 @@
 /**
  * Generates compact, 100% original CC0 WAV sound effects and looping chiptune tracks
  * into `public/audio/` using pure PCM synthesis (zero external dependencies).
- *
- * Run with: npx tsx scripts/generate-audio.ts
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,9 +16,9 @@ function writeWav(filename: string, samples: Float32Array): void {
   buffer.writeUInt32LE(36 + numSamples * 2, 4);
   buffer.write('WAVE', 8);
   buffer.write('fmt ', 12);
-  buffer.writeUInt32LE(16, 16); // PCM chunk size
-  buffer.writeUInt16LE(1, 20); // PCM format
-  buffer.writeUInt16LE(1, 22); // mono
+  buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(1, 20);
+  buffer.writeUInt16LE(1, 22);
   buffer.writeUInt32LE(SAMPLE_RATE, 24);
   buffer.writeUInt32LE(SAMPLE_RATE * 2, 28);
   buffer.writeUInt16LE(2, 32);
@@ -50,10 +48,10 @@ const square = (phase: number) => (Math.sin(phase) >= 0 ? 1 : -1);
 const triangle = (phase: number) => (2 / Math.PI) * Math.asin(Math.sin(phase));
 const saw = (phase: number) => 2 * ((phase / (Math.PI * 2)) % 1) - 1;
 const midiFreq = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
+const iHash = (n: number) => Math.sin(n * 12.9898) * 43758.5453;
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
-// 1. Jump: snappy rising chirp
 writeWav(
   'jump.wav',
   synth(0.14, (t, p) => {
@@ -63,7 +61,6 @@ writeWav(
   }),
 );
 
-// 2. Double jump: airy dual sparkle
 writeWav(
   'doublejump.wav',
   synth(0.17, (t, p) => {
@@ -73,7 +70,6 @@ writeWav(
   }),
 );
 
-// 3. Dash: energetic cyber whoosh
 writeWav(
   'dash.wav',
   synth(0.16, (t, p) => {
@@ -84,11 +80,6 @@ writeWav(
   }),
 );
 
-function iHash(n: number): number {
-  return Math.sin(n * 12.9898) * 43758.5453;
-}
-
-// 4. Coin: bright B5 -> E6 chime
 writeWav(
   'coin.wav',
   synth(0.2, (t, p) => {
@@ -98,7 +89,6 @@ writeWav(
   }),
 );
 
-// 5. Data Shard: 3-note crystal arpeggio
 writeWav(
   'shard.wav',
   synth(0.32, (t, p) => {
@@ -110,7 +100,6 @@ writeWav(
   }),
 );
 
-// 6. Stomp: punchy low hit + crisp pop
 writeWav(
   'stomp.wav',
   synth(0.16, (t, p) => {
@@ -121,7 +110,6 @@ writeWav(
   }),
 );
 
-// 7. Spring: bouncy FM boing
 writeWav(
   'spring.wav',
   synth(0.26, (t, p) => {
@@ -132,7 +120,6 @@ writeWav(
   }),
 );
 
-// 8. Hurt: downward retro crunch
 writeWav(
   'hurt.wav',
   synth(0.24, (t, p) => {
@@ -142,7 +129,6 @@ writeWav(
   }),
 );
 
-// 9. Checkpoint: uplifting 4-note chord arp
 writeWav(
   'checkpoint.wav',
   synth(0.38, (t, p) => {
@@ -154,7 +140,6 @@ writeWav(
   }),
 );
 
-// 10. Unlock gate / key
 writeWav(
   'unlock.wav',
   synth(0.28, (t, p) => {
@@ -164,7 +149,42 @@ writeWav(
   }),
 );
 
-// 11. Level Complete fanfare
+writeWav(
+  'powerup.wav',
+  synth(0.42, (t, p) => {
+    const notes = [440, 554.37, 659.25, 880, 1108.73, 1318.51];
+    const idx = Math.min(notes.length - 1, Math.floor(p * notes.length));
+    const freq = notes[idx];
+    const env = Math.pow(1 - p, 0.85);
+    return (square(2 * Math.PI * freq * t) * 0.25 + triangle(2 * Math.PI * freq * t) * 0.75) * env * 0.36;
+  }),
+);
+
+writeWav(
+  'brick.wav',
+  synth(0.14, (t, p) => {
+    const noise = (Math.random() * 2 - 1) * 0.45;
+    const thud = Math.sin(2 * Math.PI * (140 - p * 90) * t) * 0.65;
+    return (noise + thud) * Math.pow(1 - p, 1.5) * 0.5;
+  }),
+);
+
+writeWav(
+  'fireball.wav',
+  synth(0.12, (t, p) => {
+    const freq = 620 - p * 380;
+    return (triangle(2 * Math.PI * freq * t) * 0.6 + saw(2 * Math.PI * freq * 0.5 * t) * 0.4) * Math.pow(1 - p, 1.3) * 0.36;
+  }),
+);
+
+writeWav(
+  'pipe.wav',
+  synth(0.32, (t, p) => {
+    const freq = 380 - ((t * 14) % 1) * 140 - p * 120;
+    return square(2 * Math.PI * freq * t) * Math.pow(1 - p, 1.1) * 0.3;
+  }),
+);
+
 writeWav(
   'win.wav',
   synth(0.65, (t, p) => {
@@ -182,10 +202,9 @@ writeWav(
   }),
 );
 
-// 12. Meadow/World looping chiptune theme (8 seconds seamless loop @ 120 BPM = 16 beats)
 {
   const bpm = 120;
-  const stepSec = 60 / bpm / 2; // eighth note = 0.25s -> 32 steps = 8.0s
+  const stepSec = 60 / bpm / 2;
   const lead = [
     72, 76, 79, 76, 84, 79, 76, 74,
     72, 74, 76, 79, 76, 74, 72, 67,
@@ -223,7 +242,6 @@ writeWav(
   );
 }
 
-// 13. Boss / Citadel driving chiptune loop (140 BPM, 32 eighth notes)
 {
   const stepSec = 60 / 140 / 2;
   const lead = [
@@ -246,11 +264,9 @@ writeWav(
       const env = Math.exp(-localT * 11);
       const lf = midiFreq(lead[step]);
       const bf = midiFreq(bass[step]);
-      const l = square(2 * Math.PI * lf * t) * 0.14 * env;
-      const b = saw(2 * Math.PI * bf * t) * 0.12 * Math.exp(-localT * 7);
-      return l + b;
+      return square(2 * Math.PI * lf * t) * 0.14 * env + saw(2 * Math.PI * bf * t) * 0.12 * Math.exp(-localT * 7);
     }),
   );
 }
 
-console.log(`Generated ${fs.readdirSync(OUT_DIR).length} WAV files in ${OUT_DIR}`);
+console.log(`Generated audio files in ${OUT_DIR}`);
