@@ -10,10 +10,12 @@ export interface StorageLike {
 export interface BestEntry {
   coins: number;
   score: number;
+  stars?: number;
+  bestTimeMs?: number;
 }
 
 export interface SaveData {
-  version: 1;
+  version: 2;
   /** Level ids the player may enter. */
   unlocked: string[];
   /** Personal bests per level id. */
@@ -23,7 +25,7 @@ export interface SaveData {
 const DEFAULT_UNLOCKED = ['1-1'];
 
 function defaultSave(): SaveData {
-  return { version: 1, unlocked: [...DEFAULT_UNLOCKED], best: {} };
+  return { version: 2, unlocked: [...DEFAULT_UNLOCKED], best: {} };
 }
 
 function detectStorage(): StorageLike | null {
@@ -37,10 +39,7 @@ function detectStorage(): StorageLike | null {
 }
 
 /**
- * Progress persistence. Deliberately boring: one JSON blob, one version field.
- *
- * If you add fields later, bump `version` and extend `migrate()` so old saves
- * keep working instead of silently resetting a participant's progress.
+ * Progress persistence with automatic v1 -> v2 migration.
  */
 export class SaveManager {
   private data: SaveData;
@@ -54,21 +53,36 @@ export class SaveManager {
     try {
       const raw = this.storage.getItem(SAVE_KEY);
       if (!raw) return defaultSave();
-      return this.migrate(JSON.parse(raw) as Partial<SaveData>);
+      return this.migrate(JSON.parse(raw) as { version?: unknown; unlocked?: unknown; best?: unknown });
     } catch {
       return defaultSave();
     }
   }
 
-  private migrate(raw: Partial<SaveData>): SaveData {
-    if (raw.version !== 1) return defaultSave();
+  private migrate(raw: { version?: unknown; unlocked?: unknown; best?: unknown }): SaveData {
+    if (raw.version !== 1 && raw.version !== 2) return defaultSave();
+    const unlocked =
+      Array.isArray(raw.unlocked) && raw.unlocked.length > 0
+        ? [...new Set([...DEFAULT_UNLOCKED, ...raw.unlocked.filter((x): x is string => typeof x === 'string')])]
+        : [...DEFAULT_UNLOCKED];
+
+    const best: Record<string, BestEntry> = {};
+    if (raw.best && typeof raw.best === 'object') {
+      for (const [id, val] of Object.entries(raw.best as Record<string, Partial<BestEntry>>)) {
+        if (!val || typeof val !== 'object') continue;
+        best[id] = {
+          coins: typeof val.coins === 'number' ? val.coins : 0,
+          score: typeof val.score === 'number' ? val.score : 0,
+          ...(typeof val.stars === 'number' ? { stars: val.stars } : {}),
+          ...(typeof val.bestTimeMs === 'number' ? { bestTimeMs: val.bestTimeMs } : {}),
+        };
+      }
+    }
+
     return {
-      version: 1,
-      unlocked:
-        Array.isArray(raw.unlocked) && raw.unlocked.length > 0
-          ? [...new Set([...DEFAULT_UNLOCKED, ...raw.unlocked])]
-          : [...DEFAULT_UNLOCKED],
-      best: raw.best && typeof raw.best === 'object' ? raw.best : {},
+      version: 2,
+      unlocked,
+      best,
     };
   }
 
@@ -115,13 +129,34 @@ export class SaveManager {
     return this.data.best[levelId];
   }
 
-  recordBest(levelId: string, entry: BestEntry): void {
+  recordBest(levelId: string, entry: BestEntry): boolean {
     const previous = this.data.best[levelId];
+    const improved =
+      !previous ||
+      entry.score > previous.score ||
+      (entry.stars ?? 0) > (previous.stars ?? 0) ||
+      (entry.bestTimeMs !== undefined &&
+        (previous.bestTimeMs === undefined || entry.bestTimeMs < previous.bestTimeMs));
+
+    const bestTimeMs =
+      entry.bestTimeMs !== undefined && previous?.bestTimeMs !== undefined
+        ? Math.min(previous.bestTimeMs, entry.bestTimeMs)
+        : (entry.bestTimeMs ?? previous?.bestTimeMs);
+
+    const stars = Math.max(previous?.stars ?? 0, entry.stars ?? 0);
+
     this.data.best[levelId] = {
       coins: Math.max(previous?.coins ?? 0, entry.coins),
       score: Math.max(previous?.score ?? 0, entry.score),
+      ...(stars > 0 ? { stars } : {}),
+      ...(bestTimeMs !== undefined ? { bestTimeMs } : {}),
     };
     this.persist();
+    return improved;
+  }
+
+  totalStars(): number {
+    return Object.values(this.data.best).reduce((acc, item) => acc + (item.stars ?? 0), 0);
   }
 
   reset(): void {

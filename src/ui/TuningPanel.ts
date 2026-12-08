@@ -12,9 +12,6 @@ import { bus } from '@/core/EventBus';
 /**
  * Live physics tuning panel. Toggle with `~`.
  *
- * This is the single most useful tool in the starter: you can dial in the jump
- * while playing, then copy the final numbers into src/config/physics.ts.
- *
  *   [ / ]  choose a value
  *   - / =  decrease / increase
  *   0      reset everything
@@ -26,20 +23,20 @@ export class TuningPanel {
   private open = false;
 
   constructor(private scene: Phaser.Scene) {
-    const width = 460;
-    const height = 410;
-    const x = GAME.WIDTH - width / 2 - 16;
-    const y = height / 2 + 16;
+    const width = 440;
+    const height = 468;
+    const x = GAME.WIDTH - width / 2 - 14;
+    const y = GAME.HEIGHT / 2 + 12;
 
     const bg = scene.add
-      .rectangle(0, 0, width, height, 0x0b1220, 0.9)
+      .rectangle(0, 0, width, height, 0x0b1220, 0.92)
       .setStrokeStyle(2, 0x3a465a, 1);
 
     this.text = scene.add.text(-width / 2 + 16, -height / 2 + 12, '', {
       fontFamily: GAME.MONO,
-      fontSize: '12px',
+      fontSize: '11.5px',
       color: '#dbe7ff',
-      lineSpacing: 4,
+      lineSpacing: 3,
     });
 
     this.container = scene.add
@@ -82,7 +79,6 @@ export class TuningPanel {
       const meta = TUNING_META[key];
       const direction = event.code === 'Equal' ? 1 : -1;
       const next = Phaser.Math.Clamp(TUNING[key] + meta.step * direction, meta.min, meta.max);
-      // Round away floating point noise from fractional steps.
       TUNING[key] = meta.step < 1 ? Math.round(next * 100) / 100 : Math.round(next);
       saveTuningOverrides();
       bus.emit('tuning:changed', { key, value: TUNING[key] });
@@ -95,12 +91,12 @@ export class TuningPanel {
   };
 
   private refresh(): void {
-    const lines = ['TUNING PANEL   ~ to close', ''];
+    const lines = ['TUNING PANEL   (~ to close)', ''];
 
     TUNING_KEYS.forEach((key, i) => {
       const meta = TUNING_META[key];
       const marker = i === this.index ? '▶' : ' ';
-      const name = meta.label.padEnd(20, ' ');
+      const name = meta.label.padEnd(21, ' ');
       const value = meta.step < 1 ? TUNING[key].toFixed(2) : Math.round(TUNING[key]).toString();
       lines.push(`${marker} ${name} ${value.padStart(6, ' ')}`);
     });

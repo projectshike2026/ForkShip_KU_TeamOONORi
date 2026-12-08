@@ -4,15 +4,13 @@ import { TEX } from '@/core/textures';
 import type { GameScene } from '@/scenes/GameScene';
 
 /**
- * A collectible coin. Bobs gently, pops when collected.
- *
- * Coins live in `scene.groups.coins`, which the game scene overlaps against
- * the player. Add new collectibles the same way.
+ * Collectible coin with bob + gentle spin shimmer.
  */
 export class Coin extends Phaser.Physics.Arcade.Image {
   declare body: Phaser.Physics.Arcade.Body;
 
   collected = false;
+  bonusScore = 0;
 
   constructor(scene: GameScene, x: number, y: number) {
     super(scene, x, y, TEX.coin);
@@ -27,12 +25,22 @@ export class Coin extends Phaser.Physics.Arcade.Image {
 
     scene.groups.coins.add(this);
 
-    // A tiny per-coin offset keeps a row of coins from bobbing in lockstep.
+    const delay = Math.random() * 450;
     scene.tweens.add({
       targets: this,
       y: y - 4,
       duration: 700,
-      delay: Math.random() * 400,
+      delay,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+
+    scene.tweens.add({
+      targets: this,
+      scaleX: 0.72,
+      duration: 550,
+      delay,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',

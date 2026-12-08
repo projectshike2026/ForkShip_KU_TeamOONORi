@@ -1,22 +1,30 @@
 /**
- * One global input abstraction: keyboard today, touch (and whatever you add)
- * behind the same four intents.
+ * One global input abstraction: keyboard + touch behind unified intents.
  *
- * Game code never asks "is Space down?" — it asks for the *intent*:
- * `input.left`, `input.right`, `input.jumpHeld`, `input.consumeJump()`.
+ * Supports left, right, down (one-way platform drop-through), variable jump,
+ * and directional dash.
  */
 
 const LEFT_KEYS = ['ArrowLeft', 'KeyA'];
 const RIGHT_KEYS = ['ArrowRight', 'KeyD'];
 const DOWN_KEYS = ['ArrowDown', 'KeyS'];
 const JUMP_KEYS = ['Space', 'KeyZ', 'KeyW', 'ArrowUp'];
+const DASH_KEYS = ['ShiftLeft', 'ShiftRight', 'KeyX', 'KeyJ'];
 
-const CAPTURED = new Set([...LEFT_KEYS, ...RIGHT_KEYS, ...DOWN_KEYS, ...JUMP_KEYS]);
+const CAPTURED = new Set([
+  ...LEFT_KEYS,
+  ...RIGHT_KEYS,
+  ...DOWN_KEYS,
+  ...JUMP_KEYS,
+  ...DASH_KEYS,
+]);
 
 class InputManager {
   private held = new Set<string>();
   private jumpQueued = false;
-  private touch = { left: false, right: false, jump: false };
+  private dashQueued = false;
+  private downQueued = false;
+  private touch = { left: false, right: false, jump: false, dash: false, down: false };
 
   constructor() {
     if (typeof window === 'undefined') return;
@@ -31,6 +39,8 @@ class InputManager {
       if (event.repeat) return;
       this.held.add(event.code);
       if (JUMP_KEYS.includes(event.code)) this.jumpQueued = true;
+      if (DASH_KEYS.includes(event.code)) this.dashQueued = true;
+      if (DOWN_KEYS.includes(event.code)) this.downQueued = true;
     }
   };
 
@@ -43,7 +53,11 @@ class InputManager {
 
   private onBlur = (): void => {
     this.held.clear();
-    this.touch.left = this.touch.right = this.touch.jump = false;
+    this.touch.left = false;
+    this.touch.right = false;
+    this.touch.jump = false;
+    this.touch.dash = false;
+    this.touch.down = false;
   };
 
   get left(): boolean {
@@ -55,7 +69,7 @@ class InputManager {
   }
 
   get down(): boolean {
-    return DOWN_KEYS.some((k) => this.held.has(k));
+    return this.touch.down || DOWN_KEYS.some((k) => this.held.has(k));
   }
 
   /** True while a jump button is held — used for variable jump height. */
@@ -63,25 +77,37 @@ class InputManager {
     return this.touch.jump || JUMP_KEYS.some((k) => this.held.has(k));
   }
 
-  /**
-   * Returns true exactly once per jump press. The player calls this every
-   * frame; the result feeds the jump buffer.
-   */
   consumeJump(): boolean {
     if (!this.jumpQueued) return false;
     this.jumpQueued = false;
     return true;
   }
 
+  consumeDash(): boolean {
+    if (!this.dashQueued) return false;
+    this.dashQueued = false;
+    return true;
+  }
+
+  consumeDown(): boolean {
+    if (!this.downQueued) return false;
+    this.downQueued = false;
+    return true;
+  }
+
   /** Called by on-screen touch buttons. */
-  setTouch(action: 'left' | 'right' | 'jump', down: boolean): void {
+  setTouch(action: 'left' | 'right' | 'jump' | 'dash' | 'down', down: boolean): void {
     this.touch[action] = down;
     if (action === 'jump' && down) this.jumpQueued = true;
+    if (action === 'dash' && down) this.dashQueued = true;
+    if (action === 'down' && down) this.downQueued = true;
   }
 
   /** Drop transient state between levels so a held key does not leak. */
   clearTransient(): void {
     this.jumpQueued = false;
+    this.dashQueued = false;
+    this.downQueued = false;
   }
 
   destroy(): void {

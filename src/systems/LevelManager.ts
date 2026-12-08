@@ -1,8 +1,10 @@
 import Phaser from 'phaser';
 import { DEPTH, GAME } from '@/config/game';
+import { resolveTheme } from '@/config/theme';
 import { createEntity } from '@/core/Registry';
 import { TEX } from '@/core/textures';
 import { levelHeight, levelWidth, kindForChar } from '@/data/legend';
+import { CrumblePlatform } from '@/entities/CrumblePlatform';
 import { Spring } from '@/entities/Spring';
 import { Spikes } from '@/entities/Spikes';
 import { tileCenter } from '@/utils/math';
@@ -11,15 +13,8 @@ import type { Goal } from '@/entities/Goal';
 import type { LevelDef, TileKind } from '@/types';
 
 /**
- * Turns a level definition into a playable world.
- *
- * Responsibilities:
- *  - draw tiles
- *  - build *merged* static bodies for solid and one-way runs
- *  - place objects through the entity registry
- *  - answer `isSolidAt()` for enemies and other systems
- *
- * It knows nothing about the player, HUD, or scoring.
+ * Turns a level definition into a playable world with merged static bodies,
+ * theme-tinted tiles, crumbling blocks, and registered entities.
  */
 export class LevelManager {
   readonly tileSize: number;
@@ -32,8 +27,11 @@ export class LevelManager {
   readonly oneways: Phaser.Physics.Arcade.StaticGroup;
 
   goal?: Goal;
+  totalCoins = 0;
+  totalShards = 0;
 
   private solidGrid = new Set<string>();
+  private onewayGrid = new Set<string>();
   private spawned: Phaser.GameObjects.GameObject[] = [];
 
   constructor(
@@ -63,11 +61,19 @@ export class LevelManager {
     return { x: tileCenter(tx, this.tileSize), y: tileCenter(ty, this.tileSize) };
   }
 
-  /** Is the tile under this world position solid? Used for ledge detection. */
+  /** Is the tile under this world position solid? */
   isSolidAt(px: number, py: number): boolean {
     const col = Math.floor(px / this.tileSize);
     const row = Math.floor(py / this.tileSize);
     return this.solidGrid.has(`${col},${row}`);
+  }
+
+  /** Is there walkably solid OR one-way floor under this position? */
+  hasFloorAt(px: number, py: number): boolean {
+    const col = Math.floor(px / this.tileSize);
+    const row = Math.floor(py / this.tileSize);
+    const key = `${col},${row}`;
+    return this.solidGrid.has(key) || this.onewayGrid.has(key);
   }
 
   private kindAt(x: number, y: number): TileKind | null {
@@ -78,6 +84,8 @@ export class LevelManager {
   }
 
   private buildTiles(): void {
+    const theme = resolveTheme(this.def.theme);
+
     for (let y = 0; y < this.heightTiles; y++) {
       for (let x = 0; x < this.widthTiles; x++) {
         const kind = this.kindAt(x, y);
@@ -90,19 +98,29 @@ export class LevelManager {
           case 'solid': {
             this.solidGrid.add(`${x},${y}`);
             const exposedTop = this.kindAt(x, y - 1) !== 'solid';
-            this.scene.add
+            const img = this.scene.add
               .image(px, py, exposedTop ? TEX.tileGrass : TEX.tileDirt)
               .setDepth(DEPTH.tiles);
+            const tint = exposedTop ? theme.tileTopTint : theme.tileBodyTint;
+            if (tint !== 0xffffff) img.setTint(tint);
             break;
           }
-          case 'oneway':
-            this.scene.add.image(px, py, TEX.tileOneway).setDepth(DEPTH.oneway);
+          case 'oneway': {
+            this.onewayGrid.add(`${x},${y}`);
+            const img = this.scene.add
+              .image(px, py, TEX.tileOneway)
+              .setDepth(DEPTH.oneway);
+            if (theme.onewayTint !== 0xffffff) img.setTint(theme.onewayTint);
             break;
+          }
           case 'spike':
             this.spawned.push(new Spikes(this.scene, px, py));
             break;
           case 'spring':
             this.spawned.push(new Spring(this.scene, px, py));
+            break;
+          case 'crumble':
+            this.spawned.push(new CrumblePlatform(this.scene, px, py));
             break;
         }
       }
@@ -110,8 +128,7 @@ export class LevelManager {
   }
 
   /**
-   * One body per contiguous run of tiles, not one per tile. Fewer bodies means
-   * fewer collision checks and no "catching" on seams between tiles.
+   * One body per contiguous run of tiles, not one per tile.
    */
   private buildBodies(): void {
     for (let y = 0; y < this.heightTiles; y++) {
@@ -134,7 +151,6 @@ export class LevelManager {
       this.scene.physics.add.existing(rect, true);
       const body = rect.body as Phaser.Physics.Arcade.StaticBody;
       if (oneWay) {
-        // Only the top face collides: jump up through it, stand on top.
         body.checkCollision.down = false;
         body.checkCollision.left = false;
         body.checkCollision.right = false;
@@ -154,6 +170,9 @@ export class LevelManager {
 
   private spawnObjects(): void {
     for (const spec of this.def.objects ?? []) {
+      if (spec.type === 'coin') this.totalCoins += 1;
+      if (spec.type === 'shard') this.totalShards += 1;
+
       const world = {
         ...spec,
         x: tileCenter(spec.x, this.tileSize),

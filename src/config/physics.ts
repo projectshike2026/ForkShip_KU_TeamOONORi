@@ -6,39 +6,44 @@ import { TUNING_KEY } from './game';
  * These are deliberately mutable: the in-game tuning panel (`~`) edits this
  * object live, and the values are persisted to localStorage. Physics reads
  * them every frame, so changes are instant — no reload.
- *
- * See docs/TUNING.md for what each knob does and how to tune it.
  */
 export const TUNING = {
-  // TODO(workshop): tune these with the `~` panel, then paste your values here
-  // (challenge 5).
   /** Downward acceleration, px/s². Arcade physics world gravity. */
   gravity: 1900,
   /** Terminal fall speed, px/s. */
-  maxFall: 900,
+  maxFall: 920,
 
   /** Horizontal acceleration while a direction is held, px/s². */
-  runAccel: 2400,
+  runAccel: 2600,
   /** Deceleration when no direction is held on the ground, px/s². */
-  runDecel: 3000,
+  runDecel: 3200,
   /** Acceleration while airborne, px/s². Lower = floatier control. */
-  airAccel: 1700,
+  airAccel: 1850,
   /** Top running speed, px/s. */
-  maxRun: 265,
+  maxRun: 275,
 
   /** Instant upward speed applied on jump, px/s. Height ≈ v² / (2·gravity). */
-  jumpVelocity: 650,
+  jumpVelocity: 660,
   /** Multiply upward velocity by this when jump is released early. */
   jumpCut: 0.45,
   /** Grace period after leaving a ledge where a jump still works, ms. */
-  coyoteMs: 110,
+  coyoteMs: 120,
   /** How early a jump press is remembered before landing, ms. */
-  jumpBufferMs: 130,
+  jumpBufferMs: 140,
+  /** Number of extra jumps available while airborne. */
+  airJumps: 1,
+
+  /** Horizontal burst speed during dash, px/s. */
+  dashSpeed: 580,
+  /** Dash duration, ms. */
+  dashMs: 145,
+  /** Minimum delay before dashing again after refill, ms. */
+  dashCooldownMs: 360,
 
   /** Upward speed after stomping an enemy, px/s. */
-  stompBounce: 430,
+  stompBounce: 460,
   /** Upward speed from a spring, px/s. */
-  springVelocity: 1000,
+  springVelocity: 1020,
 
   /** Invulnerability window after taking a hit, ms. */
   invulnMs: 1200,
@@ -55,7 +60,6 @@ export interface TuningMeta {
   step: number;
   min: number;
   max: number;
-  /** Optional note shown under the label in the panel. */
   note?: string;
 }
 
@@ -77,6 +81,10 @@ export const TUNING_META: Record<TuningKey, TuningMeta> = {
   jumpCut: { label: 'jump cut', step: 0.05, min: 0.1, max: 1 },
   coyoteMs: { label: 'coyote time (ms)', step: 10, min: 0, max: 300 },
   jumpBufferMs: { label: 'jump buffer (ms)', step: 10, min: 0, max: 300 },
+  airJumps: { label: 'air jumps', step: 1, min: 0, max: 3 },
+  dashSpeed: { label: 'dash speed', step: 20, min: 250, max: 1000 },
+  dashMs: { label: 'dash duration (ms)', step: 10, min: 60, max: 350 },
+  dashCooldownMs: { label: 'dash cooldown (ms)', step: 20, min: 100, max: 1200 },
   stompBounce: { label: 'stomp bounce', step: 10, min: 0, max: 900 },
   springVelocity: { label: 'spring power', step: 20, min: 0, max: 1800 },
   invulnMs: { label: 'invuln time (ms)', step: 100, min: 0, max: 4000 },

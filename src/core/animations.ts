@@ -3,8 +3,7 @@ import { TEX } from '@/core/textures';
 import type { PlayerSpec } from '@/content/player';
 
 /**
- * Animation definitions, built from the player spec so that swapping the hero
- * sheet is a data change rather than a code change.
+ * Animation definitions built from PlayerSpec + enemy/entity strips.
  */
 export function registerAnimations(scene: Phaser.Scene, spec: PlayerSpec): void {
   const frames = (indices: number[]) => indices.map((frame) => ({ key: spec.texture, frame }));
@@ -23,6 +22,39 @@ export function registerAnimations(scene: Phaser.Scene, spec: PlayerSpec): void 
       { key: TEX.walker, frame: 1 },
     ],
     6,
+    -1,
+  );
+
+  create(
+    scene,
+    'charger-run',
+    [
+      { key: TEX.charger, frame: 0 },
+      { key: TEX.charger, frame: 1 },
+    ],
+    9,
+    -1,
+  );
+
+  create(
+    scene,
+    'drone-hover',
+    [
+      { key: TEX.drone, frame: 0 },
+      { key: TEX.drone, frame: 1 },
+    ],
+    14,
+    -1,
+  );
+
+  create(
+    scene,
+    'boss-pulse',
+    [
+      { key: TEX.boss, frame: 0 },
+      { key: TEX.boss, frame: 1 },
+    ],
+    5,
     -1,
   );
 }

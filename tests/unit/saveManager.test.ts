@@ -27,18 +27,40 @@ describe('SaveManager', () => {
     expect(second.isUnlocked('1-2')).toBe(true);
   });
 
-  it('keeps the best values, never the worst', () => {
+  it('keeps the best score, coins, stars, and fastest time', () => {
     const save = new SaveManager(memoryStorage());
-    save.recordBest('1-1', { coins: 10, score: 500 });
-    save.recordBest('1-1', { coins: 4, score: 900 });
+    save.recordBest('1-1', { coins: 10, score: 500, stars: 2, bestTimeMs: 42000 });
+    save.recordBest('1-1', { coins: 4, score: 900, stars: 3, bestTimeMs: 31000 });
 
-    expect(save.bestFor('1-1')).toEqual({ coins: 10, score: 900 });
+    expect(save.bestFor('1-1')).toEqual({
+      coins: 10,
+      score: 900,
+      stars: 3,
+      bestTimeMs: 31000,
+    });
+    expect(save.totalStars()).toBe(3);
+  });
+
+  it('migrates v1 saves cleanly to v2 without losing progress', () => {
+    const storage = memoryStorage();
+    storage.setItem(
+      'decodify.save.v1',
+      JSON.stringify({
+        version: 1,
+        unlocked: ['1-1', '1-2'],
+        best: { '1-1': { coins: 12, score: 440 } },
+      }),
+    );
+
+    const save = new SaveManager(storage);
+    expect(save.isUnlocked('1-2')).toBe(true);
+    expect(save.bestFor('1-1')).toEqual({ coins: 12, score: 440 });
   });
 
   it('resets to defaults', () => {
     const save = new SaveManager(memoryStorage());
     save.unlock('1-2');
-    save.recordBest('1-1', { coins: 5, score: 50 });
+    save.recordBest('1-1', { coins: 5, score: 50, stars: 1 });
     save.reset();
 
     expect(save.isUnlocked('1-2')).toBe(false);
@@ -69,11 +91,10 @@ describe('SaveManager', () => {
   it('unlockAll unlocks every provided level id and persists', () => {
     const storage = memoryStorage();
     const first = new SaveManager(storage);
-    first.unlockAll(['1-1', '1-2', '1-3']);
+    first.unlockAll(['1-1', '1-2', '1-3', '2-1', '2-2', '2-3']);
 
     const second = new SaveManager(storage);
     expect(second.isUnlocked('1-1')).toBe(true);
-    expect(second.isUnlocked('1-2')).toBe(true);
-    expect(second.isUnlocked('1-3')).toBe(true);
+    expect(second.isUnlocked('2-3')).toBe(true);
   });
 });

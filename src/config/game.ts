@@ -17,6 +17,7 @@ export const DEPTH = {
   background: -100,
   hills: -50,
   clouds: -40,
+  decor: -5,
   tiles: 0,
   oneway: 1,
   hazards: 5,
@@ -25,7 +26,9 @@ export const DEPTH = {
   enemies: 20,
   npcs: 25,
   player: 30,
+  projectiles: 32,
   effects: 40,
+  popups: 55,
   hud: 100,
   overlay: 200,
 } as const;
@@ -43,3 +46,5 @@ export const SCENES = {
 
 export const SAVE_KEY = 'decodify.save.v1';
 export const TUNING_KEY = 'decodify.tuning.v1';
+export const AUDIO_KEY = 'decodify.audio.v1';
+export const AI_OFFLINE_SIM_KEY = 'decodify.ai.offlineSim.v1';

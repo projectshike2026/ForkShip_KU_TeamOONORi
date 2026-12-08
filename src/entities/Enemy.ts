@@ -4,17 +4,14 @@ import { DEPTH } from '@/config/game';
 /**
  * Base class for anything the player can stomp.
  *
- * Subclasses implement `tick(time, delta)` and get physics, death handling and
- * a squashed "defeated" animation for free.
- *
- * Adding a new enemy is three small steps — see docs/CHALLENGES.md, challenge 2.
+ * Subclasses implement `tick(time, delta)`. Multi-HP enemies (such as bosses)
+ * can override `takeStomp()` and return `false` until defeated.
  */
 export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   declare body: Phaser.Physics.Arcade.Body;
 
   alive = true;
   points = 100;
-  /** How fast the enemy patrols, px/s. */
   speed = 60;
 
   constructor(scene: Phaser.Scene, x: number, y: number, texture: string, frame = 0) {
@@ -31,6 +28,15 @@ export abstract class Enemy extends Phaser.Physics.Arcade.Sprite {
   }
 
   protected abstract tick(time: number, delta: number): void;
+
+  /**
+   * Called when stomped by the player. Returns true if the enemy was defeated
+   * (triggers kill), or false if it absorbed the hit (e.g., multi-HP boss).
+   */
+  takeStomp(_time: number): boolean {
+    this.kill();
+    return true;
+  }
 
   /** Stomped: flatten, fade, then remove. */
   kill(): void {

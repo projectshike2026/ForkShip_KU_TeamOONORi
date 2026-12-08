@@ -1,22 +1,9 @@
 import { Player } from '@/entities/Player';
+import { TUNING } from '@/config/physics';
 import type { GameScene } from '@/scenes/GameScene';
 
 /**
- * ┌──────────────────────────────────────────────────────────────────┐
- * │  YOUR CHARACTER LIVES HERE                                       │
- * └──────────────────────────────────────────────────────────────────┘
- *
- * The hero sheet is 8 frames of 32×32 in this order:
- *
- *   0 idle | 1 2 3 4 run | 5 jump | 6 fall | 7 hurt
- *
- * To use your own art:
- *   1. draw/save a PNG with that exact layout (256×32)
- *   2. load it in PreloadScene:  this.load.spritesheet('my-hero', 'assets/hero.png', { frameWidth: 32, frameHeight: 32 })
- *   3. set `texture: 'my-hero'` below
- *
- * To change abilities, subclass Player and return it from `createPlayer`.
- * docs/EXTENDING.md walks through both.
+ * Hero specification for "Bit", the Decodify runner.
  */
 export interface PlayerSpec {
   texture: string;
@@ -32,9 +19,8 @@ export interface PlayerSpec {
 }
 
 export const PLAYER_SPEC: PlayerSpec = {
-  // TODO(workshop): change this to your own spritesheet key (challenge 4).
   texture: 'hero',
-  body: { width: 16, height: 24, offsetX: 8, offsetY: 5 },
+  body: { width: 16, height: 24, offsetX: 8, offsetY: 6 },
   anims: {
     idle: [0],
     run: [1, 2, 3, 4],
@@ -45,8 +31,19 @@ export const PLAYER_SPEC: PlayerSpec = {
   runFrameRate: 12,
 };
 
-/** Swap this for your own subclass to change how the hero moves. */
+/**
+ * BitHero extends Player with double jump (air jumps controlled by TUNING.airJumps)
+ * and air/ground dash inherited cleanly from Player.
+ */
+class BitHero extends Player {
+  protected override tryAirJump(): boolean {
+    if (this.airJumpsLeft <= 0) return false;
+    this.airJumpsLeft -= 1;
+    this.body.setVelocityY(-TUNING.jumpVelocity * 0.88);
+    return true;
+  }
+}
+
 export function createPlayer(scene: GameScene, x: number, y: number): Player {
-  // TODO(workshop): return your own Player subclass here (challenge 8).
-  return new Player(scene, x, y, PLAYER_SPEC);
+  return new BitHero(scene, x, y, PLAYER_SPEC);
 }
