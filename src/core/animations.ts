@@ -42,7 +42,7 @@ export function registerAnimations(scene: Phaser.Scene, spec: PlayerSpec): void 
     );
   }
 
-  // Legacy key alias
+  // Legacy key aliases
   create(
     scene,
     'walker-walk',
@@ -51,6 +51,16 @@ export function registerAnimations(scene: Phaser.Scene, spec: PlayerSpec): void 
       { key: 'villain-enforcer', frame: 1 },
     ],
     6,
+    -1,
+  );
+  create(
+    scene,
+    'drone-hover',
+    [
+      { key: 'villain-denguex', frame: 0 },
+      { key: 'villain-denguex', frame: 1 },
+    ],
+    10,
     -1,
   );
 

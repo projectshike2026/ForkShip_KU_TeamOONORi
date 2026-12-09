@@ -79,6 +79,13 @@ export class LevelManager {
     return this.solidGrid.has(key) || this.onewayGrid.has(key);
   }
 
+  /** Is there a drop-through one-way platform at this position? */
+  hasOneWayAt(px: number, py: number): boolean {
+    const col = Math.floor(px / this.tileSize);
+    const row = Math.floor(py / this.tileSize);
+    return this.onewayGrid.has(`${col},${row}`);
+  }
+
   private kindAt(x: number, y: number): TileKind | null {
     const row = this.def.map[y];
     if (!row) return null;

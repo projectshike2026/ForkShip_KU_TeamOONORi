@@ -78,8 +78,8 @@ export class HdVillain extends Enemy {
     });
   }
 
-  override takeDamage(amount: number, knockX = 0, cryo = false): boolean {
-    const dead = super.takeDamage(amount, this.villainId === 'boss' ? 0 : knockX, cryo);
+  override takeDamage(amount: number, knockX = 0, cryo = false, squished = false): boolean {
+    const dead = super.takeDamage(amount, this.villainId === 'boss' ? 0 : knockX, cryo, squished);
     if (this.villainId === 'boss') {
       this.emitBossHud();
       if (dead) this.onBossDefeated();
@@ -93,9 +93,9 @@ export class HdVillain extends Enemy {
       this.invulnUntil = time + 650;
       hitstop(this.scene, 42);
       this.scene.cameras.main.shake(110, 0.006);
-      return this.takeDamage(45);
+      return this.takeDamage(55);
     }
-    return this.takeDamage(45);
+    return this.takeDamage(999, 0, false, true);
   }
 
   private onBossDefeated(): void {
@@ -168,12 +168,15 @@ export class HdVillain extends Enemy {
       }
     }
 
-    // Firing AI with crisp telegraph
+    // Only specialized ranged enemies & boss fire telegraphed shots within close range
     if (!player || player.dead) return;
+    if (this.villainId === 'enforcer' || this.villainId === 'smuggler' || this.villainId === 'jolodoshu') {
+      return;
+    }
     const dx = player.x - this.x;
     const dy = player.y - this.y;
     const dist = Math.hypot(dx, dy);
-    if (dist > 460) {
+    if (dist > 340) {
       this.primed = false;
       return;
     }
@@ -211,20 +214,18 @@ export class HdVillain extends Enemy {
           );
         }
       } else {
-        const grav = this.villainId === 'jolodoshu' ? 320 : 0;
-        const vyBoost = this.villainId === 'jolodoshu' ? -110 : 0;
         new Projectile(
           game,
           this.x + Math.sign(dx || 1) * 14,
           this.y - 4,
           Math.cos(aim) * stats.projSpeed,
-          Math.sin(aim) * stats.projSpeed + vyBoost,
+          Math.sin(aim) * stats.projSpeed,
           {
             fromPlayer: false,
             dmg: 15,
             lifespanMs: 2800,
             tint: stats.projColor,
-            gravityY: grav,
+            gravityY: 0,
           },
         );
       }

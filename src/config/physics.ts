@@ -9,23 +9,23 @@ import { TUNING_KEY } from './game';
  */
 export const TUNING = {
   /** Downward acceleration, px/s². Arcade physics world gravity. */
-  gravity: 1900,
+  gravity: 1620,
   /** Terminal fall speed, px/s. */
-  maxFall: 920,
+  maxFall: 820,
 
   /** Horizontal acceleration while a direction is held, px/s². */
-  runAccel: 2600,
+  runAccel: 2900,
   /** Deceleration when no direction is held on the ground, px/s². */
-  runDecel: 3200,
+  runDecel: 3000,
   /** Acceleration while airborne, px/s². Lower = floatier control. */
-  airAccel: 1850,
+  airAccel: 2200,
   /** Top running speed, px/s. */
-  maxRun: 275,
+  maxRun: 305,
 
   /** Instant upward speed applied on jump, px/s. Height ≈ v² / (2·gravity). */
-  jumpVelocity: 660,
+  jumpVelocity: 695,
   /** Multiply upward velocity by this when jump is released early. */
-  jumpCut: 0.45,
+  jumpCut: 0.62,
   /** Grace period after leaving a ledge where a jump still works, ms. */
   coyoteMs: 120,
   /** How early a jump press is remembered before landing, ms. */
@@ -41,7 +41,7 @@ export const TUNING = {
   dashCooldownMs: 360,
 
   /** Upward speed after stomping an enemy, px/s. */
-  stompBounce: 460,
+  stompBounce: 480,
   /** Upward speed from a spring, px/s. */
   springVelocity: 1020,
 

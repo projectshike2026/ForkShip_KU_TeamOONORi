@@ -1,7 +1,7 @@
 {
   "id": "1-6",
   "world": 1,
-  "name": "Delta Breakpoint",
+  "name": "Boss Castle",
   "theme": "void",
   "heroId": "karim",
   "bossLevel": true,
@@ -16,7 +16,7 @@
     "?": "qblock",
     "K": "brick"
   },
-  "hint": "BOSS: DON KALO-BAZAR! Fire Flare Cannon (Click/F), shoot Fuel Drums & unleash [E] Broadside!",
+  "hint": "WORLD 1-6 BOSS CASTLE: Bump ? Blocks for Fire Cannon, stomp or blast Don Kalo-Bazar to unlock the Flagpole!",
   "map": [
     "############################################",
     "#..........................................#",
@@ -37,10 +37,6 @@
     "############################################"
   ],
   "objects": [
-    { "type": "prop.scenery", "x": 6, "y": 14, "propId": "ctg_container", "scale": 0.9 },
-    { "type": "prop.scenery", "x": 36, "y": 14, "propId": "ctg_anchor", "scale": 0.9 },
-    { "type": "prop.drum", "x": 14, "y": 14 },
-    { "type": "prop.drum", "x": 29, "y": 14 },
     { "type": "heart", "x": 9, "y": 8 },
     { "type": "qblock", "x": 11, "y": 11, "reward": "powerup" },
     { "type": "qblock", "x": 33, "y": 11, "reward": "powerup" },
@@ -56,18 +52,7 @@
     { "type": "shard", "x": 8, "y": 7 },
     { "type": "shard", "x": 21, "y": 4 },
     { "type": "shard", "x": 35, "y": 7 },
-    { "type": "enemy.boss_bd", "x": 25, "y": 13 },
-    {
-      "type": "npc.handover",
-      "x": 38,
-      "y": 14,
-      "heroId": "zara",
-      "name": "Zara",
-      "lines": [
-        "Beat Don Kalo-Bazar and bring the Pran-Cipher Core into Dhaka’s Neon Grid!",
-        "ডন কালো-বাজারকে হারিয়ে প্রাণ-সাইফার কোরটা ঢাকার হাইওয়েতে নিয়ে আসো!"
-      ]
-    },
+    { "type": "enemy.boss_bd", "x": 26, "y": 13 },
     { "type": "goal", "x": 41, "y": 14, "locked": true }
   ]
 }

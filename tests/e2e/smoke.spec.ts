@@ -42,6 +42,11 @@ async function bootToLevel(page: Page): Promise<void> {
   await page.keyboard.press('Enter');
   await expect.poll(() => activeScenes(page), { timeout: 8000 }).toContain('Game');
   await expect.poll(() => activeScenes(page), { timeout: 8000 }).toContain('Hud');
+  await page.waitForFunction(
+    () => Boolean((window as { __DECODIFY__?: any }).__DECODIFY__?.scene.getScene('Game')?.player?.body),
+    null,
+    { timeout: 8000 },
+  );
 }
 
 test('boots, starts 1-1, survives movement, attack, special power, dash, pause, and mute', async ({

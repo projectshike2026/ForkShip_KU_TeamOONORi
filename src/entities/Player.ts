@@ -197,8 +197,20 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.wasOnGround = onGround;
 
     if (onGround && input.consumeDown()) {
-      this.dropThroughUntil = time + 190;
-      this.y += 2;
+      const gameScene = this.scene as GameScene;
+      const standingOnOneWay = gameScene.level?.oneways?.getChildren().some((obj) => {
+        const b = (obj as Phaser.GameObjects.Rectangle).body as Phaser.Physics.Arcade.StaticBody;
+        return (
+          b &&
+          this.body.right > b.left &&
+          this.body.left < b.right &&
+          Math.abs(this.body.bottom - b.top) <= 6
+        );
+      });
+      if (standingOnOneWay) {
+        this.dropThroughUntil = time + 190;
+        this.y += 2;
+      }
     }
 
     // Update special cooldown HUD
@@ -379,14 +391,12 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     this.syncWeaponSprite(time);
   }
 
-  private updateAim(time: number): void {
+  private updateAim(_time: number): void {
     const pointer = this.scene.input.activePointer;
-    const mouseActive =
-      Boolean(pointer) &&
-      (pointer.x !== 0 || pointer.y !== 0) &&
-      (pointer.isDown || time < this.pointerMovedAt + 1400);
+    const mouseShooting =
+      Boolean(pointer) && pointer.isDown && (pointer.x !== 0 || pointer.y !== 0);
 
-    if (mouseActive && pointer) {
+    if (mouseShooting && pointer) {
       const worldPt = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
       this.lastAimAngle = Math.atan2(worldPt.y - this.y, worldPt.x - this.x);
       this.facing = Math.cos(this.lastAimAngle) >= 0 ? 1 : -1;

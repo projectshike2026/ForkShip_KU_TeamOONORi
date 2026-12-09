@@ -435,7 +435,7 @@ export class HudScene extends Phaser.Scene {
     const sTotal = gameState.levelTotalShards;
     this.shardsText.setText(sTotal > 0 ? `${gameState.levelShards}/${sTotal}` : `${gameState.levelShards}`);
 
-    this.scoreText.setText(`SCORE ${gameState.score}`);
+    this.scoreText.setText(`SCORE ${String(gameState.score).padStart(6, '0')}`);
 
     const filled = '♥'.repeat(gameState.lives);
     const empty = '♡'.repeat(Math.max(0, gameState.maxLives - gameState.lives));
@@ -451,9 +451,9 @@ export class HudScene extends Phaser.Scene {
       alpha: 1,
       duration: 180,
       onComplete: () => {
-        this.time.delayedCall(4200, () => {
+        this.time.delayedCall(2200, () => {
           if (!this.scene.isActive(SCENES.HUD)) return;
-          this.tweens.add({ targets: this.toast, alpha: 0, duration: 400 });
+          this.tweens.add({ targets: this.toast, alpha: 0, duration: 350 });
         });
       },
     });

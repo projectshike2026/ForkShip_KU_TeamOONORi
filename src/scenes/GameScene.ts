@@ -358,8 +358,9 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.collider(this.player, this.groups.blocks, (_p, object) => {
       const block = object as QuestionBlock | BrickBlock;
       if (
-        this.player.body.blocked.up ||
-        Math.abs(this.player.body.top - block.body.bottom) <= 12
+        (this.player.body.blocked.up || this.player.body.velocity.y <= 15) &&
+        this.player.body.top >= block.body.bottom - 14 &&
+        Math.abs(this.player.x - block.x) <= 26
       ) {
         block.hitFromBelow(this.player);
       }
@@ -451,7 +452,13 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.player, this.groups.projectiles, (_p, object) =>
       this.handleProjectile(object as Projectile),
     );
-    this.physics.add.overlap(this.player, this.groups.hazards, () => this.killPlayer());
+    this.physics.add.overlap(this.player, this.groups.hazards, (_p, hazardObj) => {
+      if (this.time.now < this.player.starUntil) return;
+      const hx = (hazardObj as Phaser.GameObjects.Sprite).x ?? this.player.x;
+      if (this.player.hurt(hx, this.time.now)) {
+        this.applyHpLoss(34);
+      }
+    });
     this.physics.add.overlap(this.player, this.groups.springs, (_p, object) =>
       this.handleSpring(object as Spring),
     );
@@ -502,23 +509,6 @@ export class GameScene extends Phaser.Scene {
   private triggerStageStoryAndAi(): void {
     const stageMeta = MAP1_STAGES[this.levelDef.id];
     if (stageMeta) {
-      // Show curated intro right away, and let AI optionally enrich it without blocking
-      bus.emit('story:show', {
-        lines: stageMeta.introLines,
-        mode: 'intro',
-        source: 'fallback',
-      });
-
-      if (stageMeta.nightWarning) {
-        this.time.delayedCall(6200, () => {
-          if (this.scene.isActive(SCENES.GAME) && !this.finished) {
-            bus.emit('toast', {
-              text: `${stageMeta.nightWarning!.en}  |  ${stageMeta.nightWarning!.bn}`,
-            });
-          }
-        });
-      }
-
       void fetchBilingualStoryLines({
         levelId: this.levelDef.id,
         heroName: this.player.profile.name,
@@ -527,14 +517,6 @@ export class GameScene extends Phaser.Scene {
         deaths: gameState.deathsInLevel,
         coins: gameState.coins,
         mode: 'intro',
-      }).then((outcome) => {
-        if (outcome.source === 'ai' && this.scene.isActive(SCENES.GAME) && !this.finished) {
-          bus.emit('story:show', {
-            lines: outcome.lines,
-            mode: 'intro',
-            source: 'ai',
-          });
-        }
       });
     }
 
@@ -748,7 +730,7 @@ export class GameScene extends Phaser.Scene {
       return;
     }
 
-    const stomping = player.body.velocity.y >= -20 && player.body.bottom <= enemy.body.top + 22;
+    const stomping = player.body.velocity.y >= -40 && player.body.bottom <= enemy.body.top + 28;
 
     if (stomping) {
       const defeated = enemy.takeStomp(now);

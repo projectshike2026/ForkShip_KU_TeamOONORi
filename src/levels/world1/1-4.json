@@ -1,7 +1,7 @@
 {
   "id": "1-4",
   "world": 1,
-  "name": "Nightfall Ambush",
+  "name": "Starlight Run",
   "theme": "night",
   "heroId": "sundar",
   "parTimeSec": 65,
@@ -15,7 +15,7 @@
     "?": "qblock",
     "K": "brick"
   },
-  "hint": "Sundar: Midnight darkness! Slash (Click/F) to DEFLECT Dengue-X shots & press [E] for Dash-Slash!",
+  "hint": "WORLD 1-4: Starlight Run! Slash (Click/F) to deflect shots & grab the Invincible Star Block at Checkpoint!",
   "map": [
     "........................................................................................",
     "........................................................................................",
@@ -32,21 +32,14 @@
     "........................................................................................",
     "..........BBBB..........................................................................",
     "..................................................S.....................................",
-    ".......?K?K?............................?K?......###........................^^..........",
+    ".......?K?K?............................?K?......###....................................",
     "############........############....######################....##########################",
     "############........############....######################....##########################"
   ],
   "objects": [
-    { "type": "prop.scenery", "x": 6, "y": 15, "propId": "barishal_palm", "scale": 1.15 },
-    { "type": "prop.scenery", "x": 45, "y": 15, "propId": "cumilla_lamp", "scale": 0.9 },
-    { "type": "prop.drum", "x": 25, "y": 15, "texture": "prop-cumilla_lamp" },
-    { "type": "prop.drum", "x": 70, "y": 15, "texture": "prop-cumilla_lamp" },
     { "type": "coin", "x": 10, "y": 12 },
-    { "type": "qblock", "x": 9, "y": 15, "reward": "powerup" },
-    { "type": "qblock", "x": 40, "y": 15, "reward": "star" },
-    { "type": "pipe", "x": 54, "y": 15, "piranha": true },
-    { "type": "enemy.shell", "x": 62, "y": 15 },
     { "type": "coin", "x": 11, "y": 12 },
+    { "type": "qblock", "x": 9, "y": 15, "reward": "powerup" },
     { "type": "crystal.dash", "x": 16, "y": 13 },
     { "type": "coin", "x": 19, "y": 8 },
     { "type": "shard", "x": 20, "y": 8 },
@@ -56,30 +49,22 @@
     { "type": "coin", "x": 25, "y": 15 },
     { "type": "crystal.dash", "x": 34, "y": 12 },
     { "type": "checkpoint", "x": 38, "y": 15 },
+    { "type": "qblock", "x": 40, "y": 15, "reward": "star" },
     { "type": "coin", "x": 42, "y": 6 },
     { "type": "coin", "x": 43, "y": 6 },
     { "type": "shard", "x": 44, "y": 6 },
     { "type": "heart", "x": 47, "y": 15 },
     { "type": "enemy.denguex", "x": 52, "y": 11 },
+    { "type": "pipe", "x": 54, "y": 15, "piranha": true },
     { "type": "crystal.dash", "x": 60, "y": 12 },
-    { "type": "enemy.denguex", "x": 63, "y": 9 },
+    { "type": "enemy.shell", "x": 62, "y": 15 },
+    { "type": "enemy.flyer", "x": 68, "y": 13 },
     { "type": "coin", "x": 65, "y": 8 },
     { "type": "coin", "x": 66, "y": 8 },
     { "type": "shard", "x": 67, "y": 8 },
-    { "type": "enemy.boneraider", "x": 72, "y": 15 },
+    { "type": "enemy.boneraider", "x": 74, "y": 15 },
     { "type": "coin", "x": 79, "y": 15 },
     { "type": "coin", "x": 80, "y": 15 },
-    {
-      "type": "npc.handover",
-      "x": 83,
-      "y": 15,
-      "heroId": "kankal",
-      "name": "Shalban Kankal",
-      "lines": [
-        "The temple seal ahead rejects flesh and steel. Pass me the Core!",
-        "সামনের প্রাচীন শালবন ফটক তালাবদ্ধ। কোরটা আমাকে দাও, আমি তালা ভাঙছি!"
-      ]
-    },
     { "type": "goal", "x": 86, "y": 15 }
   ]
 }
